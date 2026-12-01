@@ -257,6 +257,7 @@ Use Personal Corp skills to plan my week.
 | [make-landing](./skills/make-landing/) | Варианты по референсам: замороженные концепции, галерея, выбор человека и второй раунд |
 | [make-3d](./skills/make-3d/) | Варианты 3D в копиях сцены, одинаковые листы, выбор человека и перенос в канон |
 | [ai-video](./skills/ai-video/) | Сборка промптов с параметрами камеры, света и звука для видеомоделей (Seedance, Grok, Kling, Runway) |
+| [reverse-any-video](./skills/reverse-any-video/) | Повтор любого ролика кадр в кадр редактируемым проектом HyperFrames на своей машине: без HeyGen и платных сервисов, телеметрия выключена (Apache-2.0, на основе HyperFrames) |
 
 ### Оркестрация агентов
 
