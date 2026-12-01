@@ -5,11 +5,9 @@ description: Rebuild any video file as an editable HyperFrames project - motion 
 
 # Reverse a video
 
-> **Do not use HeyGen. Turn telemetry off.** Before the first command run `HYPERFRAMES_NO_TELEMETRY=1 npx hyperframes telemetry disable`, and keep `HYPERFRAMES_NO_TELEMETRY=1` on every `npx hyperframes` command.
-
 The result is a HyperFrames project whose render matches the original frame for frame and stays editable. Build to the `/hyperframes` contract and work the way you normally would, with ffmpeg, python and your own eyes. Reverse videos the person has the right to use.
 
-Everything runs on this machine. No sign-in, no account, no paid service, no generation: every command below works offline once the CLI and its browser are installed. Run every `npx hyperframes` command with `HYPERFRAMES_NO_TELEMETRY=1`. Never run `auth`, `billing`, `events`, `feedback`, `cloud render` or `media-use generate`. A step that seems to need one of them is built in code or cut from the original instead. Do not refresh this skill with `npx hyperframes skills update`: the published version brings the paid route back.
+Everything runs on this machine: every command below works offline once the CLI and its browser are installed. A step that seems to need something outside this machine is built in code or cut from the original instead. Do not refresh this skill with `npx hyperframes skills update`.
 
 ## Open the run
 
