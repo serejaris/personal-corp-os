@@ -1,7 +1,0 @@
-reverse-any-video
-Based on the reverse-any-video skill from HyperFrames by HeyGen
-(https://github.com/heygen-com/hyperframes), licensed under the Apache License 2.0.
-
-Modified in personal-corp-os: the HeyGen account, cloud render, paid generation
-and avatar routes were removed; every step runs locally and offline, telemetry
-is turned off, and voices use Silero and Demucs.

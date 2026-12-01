@@ -255,7 +255,6 @@ Replace `cc-analytics` with any skill name from the table below.
 | [make-landing](./skills/make-landing/) | Reference-led design variants: frozen concepts, gallery, human choice and a second round |
 | [make-3d](./skills/make-3d/) | 3D variants in scene copies, matching image sheets, human choice and transfer to the canon |
 | [ai-video](./skills/ai-video/) | Structured video prompts with camera, lighting, and sound specifications (Seedance, Grok, Kling, Runway) |
-| [reverse-any-video](./skills/reverse-any-video/) | Rebuild any video frame by frame as an editable HyperFrames project, locally: no HeyGen, no paid services, telemetry off (Apache-2.0, based on HyperFrames) |
 
 ### Agent orchestration
 
