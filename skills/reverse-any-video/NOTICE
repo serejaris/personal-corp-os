@@ -1,0 +1,6 @@
+reverse-any-video
+Based on the reverse-any-video skill from HyperFrames
+(https://github.com/heygen-com/hyperframes), licensed under the Apache License 2.0.
+
+Modified in personal-corp-os: every step runs locally and offline,
+and voices use Silero and Demucs.
