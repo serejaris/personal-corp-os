@@ -127,7 +127,7 @@ Status after: `PROVENANCE-CLEARED`.
 
 ## Step 5: License gate
 
-Verify root and per-file notices, dependency and asset licenses, generated-output terms, trademark limits, copyleft terms, and compatibility with the intended public license.
+Verify root and per-file notices, dependency and asset licenses, generated-output terms, trademark limits, copyleft terms, and compatibility with the intended public license. Scan every nested `LICENSE*` file for redistribution bans (`All rights reserved` or vendor-only clauses) and exclude prohibited bundles. Any declared MIT license must include the full verbatim text with the `AS IS` warranty disclaimer.
 
 Attribution is not permission. Missing, custom, or unclear license sets `BLOCKED-LICENSE` until excluded or cleared. Route legal interpretation risks to the owner or counsel.
 
@@ -200,7 +200,7 @@ After approval:
 1. Create or update the public repo or registry package from the clean package only.
 2. Preserve public history. Never force-push unrelated work.
 3. Include public license and notices.
-4. Public repo issue references are allowed in public commits. Never reference private repos (`owner/private-repo#N`) or copy private issue bodies or comments into public commits or files.
+4. Public repo issue references are allowed in public commits. Never reference private repos (`owner/private-repo#N`), copy private issue bodies or comments, paste local `/Users/...` command output, or leave internal origin comments in public commits, PR bodies, or public issues.
 5. Verify visibility, default branch, public URL, and release metadata.
 
 If the target differs from the approved dry run, stop and re-approve.

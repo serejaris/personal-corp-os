@@ -33,7 +33,7 @@ If Exa is unavailable, skip this step and note it in one line. Done when finding
 
 ## Step 3: Write README
 
-Include every Essential section plus applicable Optional sections.
+Include every Essential section plus applicable Optional sections. Open the first screen with the problem and user value before install commands. Format external links as clean canonical Markdown links with anchors (no bare URLs, no UTM query strings inside README).
 
 Essential (all projects):
 
