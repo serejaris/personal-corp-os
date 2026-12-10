@@ -1,6 +1,6 @@
 ---
 name: weekly-planning
-description: Use when the user is transitioning from a completed retro into a weekly plan, choosing weekly outcomes, scheduling a full ISO week, or asking for "план на неделю", "weekly planning", priorities, capacity, or outcomes.
+description: Use when the founder is transitioning from a completed retro into a weekly plan, choosing weekly outcomes, scheduling a full ISO week, or asking for "план на неделю", "weekly planning", priorities, capacity, or outcomes.
 ---
 
 # Weekly Planning
@@ -11,9 +11,8 @@ Turn retro findings + existing backlog into a prioritized week with clear outcom
 
 ## When to Use
 
-- After weekly retro is complete
 - Monday/Tuesday when planning the week
-- When user says "план на неделю", "приоритизация", "что делаем"
+- When founder says "план на неделю", "приоритизация", "что делаем"
 
 ## Iron Rule: Planning Is Not Execution
 
@@ -21,15 +20,15 @@ Weekly planning creates a plan. It does not execute the plan.
 
 Allowed during planning:
 - Gather context needed to choose outcomes
-- Read calendars, issues, project boards, CRM/backlog files, and recent notes
-- Draft outcomes, issue proposals, and board updates
+- Read calendars, issues, GitHub Projects, CRM/backlog files, and recent notes
+- Draft outcomes, issue proposals, and GitHub Project updates
 
 Not allowed during planning:
 - Start implementation work for a chosen outcome
 - Create deliverables, briefs, proposals, content, code, or production changes
 - Spawn executor agents for work that belongs to the coming week
 
-If the user asks to "do this now" while planning, finish or pause planning first, then handle that as a separate execution task.
+If the founder asks to "do this now" while planning, finish or pause planning first, then handle that as a separate execution task.
 
 ## Process
 
@@ -40,11 +39,11 @@ digraph planning {
 
   collect [label="1. Collect all tasks"];
   calendar [label="2. Map calendar"];
-  group [label="3. Group by surface"];
+  group [label="3. Group by Area"];
   eisenhower [label="4. Eisenhower split"];
   outcomes [label="5. Choose outcomes"];
   issues [label="6. Create issues\nin correct repos"];
-  board [label="7. Add to board\nwith W{NN} label"];
+  board [label="7. Add to GitHub Project\nwith W{NN} label"];
   page [label="8. Create living\nweekly plan"];
 
   collect -> calendar -> group -> eisenhower -> outcomes -> issues -> board -> page;
@@ -58,34 +57,36 @@ Sources to scan:
 - Open issues across ALL repos: `gh search issues --owner $YOUR_OWNER --state open`
 - GitHub Projects for active initiatives
 - Calendar events (meetings, lectures, mentoring)
-- User input (new tasks from interview)
+- Founder input (new tasks from interview)
 
 ### 2. Map calendar
 
-Read known sources before asking the user. Use calendar, existing issues, project boards, and planning files to establish:
+Use calendar, existing issues, GitHub Projects, and planning files to establish:
 - Today's date
 - Planned week start/end
 - Fixed events
 - Known deadlines
-- Available capacity
+- Available capacity: budget 60% of working hours
 
 Ask only for facts that are not recoverable from sources, one question at a time.
 
 IMPORTANT: Verify dates before writing outcomes. Do not create deadlines in the past. If the deadline is today, include a time boundary such as "by EOD".
 
-### 3. Group by surface
+### 3. Group by Area
 
-Group tasks by where work happens. Use the repos and task routing defined in `AGENTS.md` / `CLAUDE.md` config (set up by `corp-init`).
+Group tasks by where work happens. Use the repos and task routing defined in `AGENTS.md` / `CLAUDE.md` config (set up by `corp-doctor`).
 
-Example surfaces:
+Work Areas (from `areas:` in Setup):
 
-| Surface | Description |
-|---------|-------------|
-| Product delivery | Main product/service repos |
-| Sales/pipeline | CRM, sales tooling |
-| Content | Blog, videos, social media |
-| Strategy | Planning, cross-cutting decisions |
-| Infrastructure | Internal tools, automation |
+| Area | Description |
+|------|-------------|
+| Delivery | Product/service delivery, shipping commitments |
+| Sales | Revenue, pipeline, deals, partnerships |
+| Systems | Internal tools, agents, automation, operations |
+| Content | Blog, videos, social media, public knowledge |
+| People | Commitments to people, team, clients, community |
+| Strategy | Product direction, planning, cross-cutting decisions |
+| Wealth | Recovery habits (sport, reflection) |
 
 ### 4. Eisenhower split with delegation
 
@@ -107,8 +108,8 @@ Rules:
 - Each outcome has a measurable check
 - Include both founder-only and agent-delegated work
 - Include B2B/sales if there are active deals — these are outcomes, not bonuses
-- Outcomes are commitments chosen with the user, not a silent reconstruction from the backlog
-- Use the backlog as input, then ask the user to choose or edit outcome options
+- Outcomes are commitments chosen with the founder, not a silent reconstruction from the backlog
+- Use the backlog as input, then ask the founder to choose or edit outcome options
 
 Example:
 ```
@@ -131,12 +132,12 @@ Issue about strategy → main planning repo
 
 Before creating any issue:
 1. VERIFY current state (check existing issues, files, data)
-2. PROPOSE to user
+2. PROPOSE to founder
 3. CREATE only after verification
 
 Label every issue: `W{NN}` + optionally `retro:W{NN-1}` if from retro.
 
-### 7. Add to unified board
+### 7. Add to GitHub Project
 
 All W{NN} issues → your GitHub Project (from `CLAUDE.md` config: `project_id` and `owner`).
 
@@ -176,32 +177,15 @@ The HTML page is a mutable view. Issues/task records and `WNN-outcomes.md` remai
 - Creating all issues in one repo → WRONG, route to correct repo per config
 - Creating issue without checking current state → VERIFY FIRST
 - Claiming status without checking actual data → VERIFY
-- Planning 40h of productive work → budget 60% capacity
 - Skipping calendar mapping → leads to conflicts
 - Mixing "task" with "outcome" → outcome = result by Friday
-- Doing execution work inside planning → finish planning first, execute separately
-- Asking the user for facts that are already available in sources → read sources first
 - Writing deadlines without checking the actual date → verify current date and week range
 - Replacing the entire plan during daily update → mutate only the marker regions and preserve browser habit state
 - Copying last week's filename or localStorage key → resolve the current ISO week with the generator
 
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| All issues in one repo | Route to where work happens |
-| Issue created without verification | Check issues + files + data first |
-| Outcomes = task list | Rewrite as "by Friday, X is true" |
-| Ignoring B2B as "bonus" | Active deals with money = outcomes |
-| Publishing paid content publicly | Paid content stays in paid repos |
-| Assuming data without checking | Verify with `gh issue list` + actual files |
-| Fixed 3 outcomes limit | As many outcomes as realistic |
-| Executing tasks during planning | Capture as outcomes/issues, execute after planning |
-| Asking instead of reading | Check source systems first, ask only for missing facts |
-
 ## Integration with weekly-retro
 
-This skill runs AFTER `weekly-retro`. Expected inputs:
+Expected inputs from `weekly-retro`:
 - Retro summary with what worked / didn't
 - Issues created during retro (label `retro:W{NN-1}`)
 - Lessons learned and playbook updates

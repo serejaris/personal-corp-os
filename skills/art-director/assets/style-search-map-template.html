@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Style Search Decision Graph</title>
+  <title>Style Search Direction Graph</title>
   <script src="https://cdn.jsdelivr.net/npm/@dagrejs/dagre@1.1.8/dist/dagre.min.js"></script>
   <style>
     :root {
@@ -71,7 +71,7 @@
 </head>
 <body>
   <header>
-    <h1>Style Search Decision Graph</h1>
+    <h1>Style Search Direction Graph</h1>
     <p class="meta">Replace the sample data in this file with the current project clusters.</p>
   </header>
   <main>
@@ -93,7 +93,7 @@
     </section>
     <section class="layout">
       <div class="graph-shell">
-        <svg id="graph" role="img" aria-label="Style search decision graph"></svg>
+        <svg id="graph" role="img" aria-label="Style search direction graph"></svg>
       </div>
       <aside class="panel" id="node-details">
         <h2>Selected Node</h2>
@@ -126,7 +126,7 @@
           terminal_status: "needs-feedback",
           options: [
             { id: "v1-a", title: "V1-A - Soft editorial", status: "shown", summary: "A quiet layout with light texture." },
-            { id: "v1-b", title: "V1-B - Sharp editorial", status: "selected", summary: "Strong type, grid, and production evidence.", preview: "assets/v01-style-search/v1-b.png" },
+            { id: "v1-b", title: "V1-B - Sharp editorial", status: "selected", summary: "Strong type, grid, and production evidence.", image: "assets/v01-style-search/v1-b.png" },
             { id: "v1-c", title: "V1-C - System diagram", status: "rejected", summary: "Too diagrammatic for the target asset." }
           ],
           next: "v2"
@@ -166,7 +166,8 @@
         id: cluster.id,
         title: cluster.title,
         status: cluster.terminal_status || "cluster",
-        summary: cluster.brief
+        summary: cluster.brief,
+        image: cluster.image
       });
       if (cluster.parent) edges.push([cluster.parent, cluster.id]);
       cluster.options.forEach((option) => {
@@ -228,9 +229,9 @@
       status.className = "badge";
       status.textContent = option.status;
       card.append(title, summary, status);
-      if (option.preview) {
+      if (option.image) {
         const path = document.createElement("p");
-        path.textContent = `Preview path: ${option.preview}`;
+        path.textContent = `Image path: ${option.image}`;
         card.appendChild(path);
       }
       cardsEl.appendChild(card);
@@ -240,8 +241,8 @@
       detailTitle.textContent = node.title;
       detailStatus.textContent = node.status || "shown";
       detailSummary.textContent = node.summary || "No summary yet.";
-      if (node.preview) {
-        detailImage.src = node.preview;
+      if (node.image) {
+        detailImage.src = node.image;
         detailImage.alt = node.title;
         detailImage.hidden = false;
       } else {

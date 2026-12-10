@@ -1,17 +1,11 @@
 ---
 name: idea
 description: >-
-  Use when capturing ONE new idea the user voices and wants recorded — "save this idea",
-  "I have an idea", "log this idea", "/idea", "idea: ...". Creates a provenance-tracked folder
-  (one folder per idea) in your ideas repo, dedups against an index, optionally mirrors to a
-  GitHub Project view filtered by label:idea. NOT for mining ideas out of transcripts/meetings
-  (use a dedicated extraction skill) and NOT for dated work tasks (use an issue tracker / the
-  manager skill). Triggers also in Russian: «запиши идею», «у меня идея», «зафиксируй идею».
+  Capture ONE new idea the user voices: "save this idea", "/idea", "запиши идею".
+  NOT for mining transcripts/meetings or dated work tasks (use manager).
 ---
 
 # Idea — fast capture of a single idea
-
-Part of the Personal Corp framework — running a one-person business through AI agents.
 
 One pipeline: your voice → a provenance-tracked folder in your ideas repo → (optional) an issue mirror on a GitHub Project view. The folder is the source of truth; everything else is a pointer to it.
 
@@ -43,11 +37,9 @@ Mirror each idea as an issue (added to a Project view filtered by `label:idea`):
 - owner: your-github-handle               # only if mirror_enabled: true
 - ideas_repo_name: ideas                  # GitHub repo name for the issue, only if mirror_enabled: true
 - project_number: <your Project number>   # only if mirror_enabled: true
-
-(if mirror_enabled is false, the skill only writes to the ideas repo — no issue, no Project)
 ```
 
-No separate init skill needed — this section is the setup. If `mirror_enabled` is false, the GitHub Project step is skipped entirely; the idea still lives as a folder.
+No separate init skill needed — this section is the setup.
 
 ## One question — max
 
@@ -97,7 +89,7 @@ Every idea needs at least one source. Each sighting is one row. Genericize the s
 
 4. **Regenerate `INDEX.md`** (format below). It's auto-generated — don't hand-edit individual rows; rewrite the whole file from the folders.
 
-5. **GitHub Project mirror — OPTIONAL** (only if `mirror_enabled: true` in config). The folder is the source of truth; the issue is just a pointer for board view. See "Project mirror" below.
+5. **GitHub Project mirror — OPTIONAL** (only if `mirror_enabled: true` in config). Create the issue mirror and add it to the Project board — see "Project mirror" below.
 
 6. **Commit + push** to the ideas repo: `feat: idea {slug}` (invoking this skill is consent to record; the ideas repo is private).
 
@@ -190,7 +182,7 @@ Updated: {YYYY-MM-DD}
 
 ## Project mirror (optional — only if `mirror_enabled: true`)
 
-Each idea folder gets one issue mirror in the ideas repo, added to a GitHub Project view filtered by `label:idea`. The folder is the source of truth; the issue is a pointer for quick board scanning. **Don't copy folder contents into the issue body.**
+Each idea folder gets one issue mirror in the ideas repo, added to a GitHub Project view filtered by `label:idea`.
 
 Mirror format:
 
@@ -211,29 +203,3 @@ gh project item-add {project_number} --owner {owner} --url "$url"
 ```
 
 On rename → update the issue title. On `dropped` → close the issue with a comment stating the reason. On a repeat sighting (step 2) → just add a one-line comment, no new issue.
-
-If `mirror_enabled` is false, skip this whole section — the idea still lives correctly as a folder.
-
-## Failure without the skill → rule
-
-| Failure | Rule |
-|---|---|
-| Only an issue created, no folder | The folder owns the truth (provenance, sources); the issue is a pointer |
-| Fat issue body with full architecture | Body = link + essence + status + provenance, never a copy of the folder |
-| `INDEX.md` not read → duplicate of an existing idea | Dedup is mandatory; a repeat = a new source row, not a new folder |
-| Issue not added to the Project (when mirror enabled) | Without `item-add` the `label:idea` view won't show it |
-| Invented labels (`monetization`, etc.) | Only `idea` |
-| Blocking question "issue / file / both?" | Form is fixed; max one question — and only about the essence |
-| Raw idea rewritten into "architecture" | seedling = raw material verbatim; interpretation is a separate section |
-
-## Red flags — stop
-
-- About to create an issue without a folder → step 3 was skipped.
-- Writing a body longer than ~10 lines → you're copying, not linking.
-- Asked the user a second question → just capture it as-is.
-- Finished without `item-add` (when mirror enabled) or without commit → steps 5–6 not done.
-
-## Cross-references
-
-- **Mining ideas out of a transcript / meeting / thread** — a separate extraction skill (bulk source → many ideas). This skill is single-idea capture only.
-- **A dated work task** with a deadline — the `manager` skill / your issue tracker, not an idea folder.

@@ -7,7 +7,7 @@ Use this checklist for the release dry run. Mark only checks that actually ran o
 - [ ] Public artifact and audience are named.
 - [ ] Internal owner issue exists.
 - [ ] Inventory/review and publish/verify scopes are separated.
-- [ ] Release approval owner is known.
+- [ ] Approver is known.
 - [ ] Maintenance owner is known.
 - [ ] Public target repository/registry is exact and unambiguous.
 
@@ -24,7 +24,7 @@ Use this checklist for the release dry run. Mark only checks that actually ran o
 ## Provenance
 
 - [ ] Every allowlisted file has a known source.
-- [ ] Owner-authored modifications are described.
+- [ ] Releaser-authored modifications are described.
 - [ ] Public manifest contains no private absolute paths or internal URLs.
 - [ ] Unknown-source files are excluded or blocked.
 - [ ] Visibility inside a vendor/runtime product is not used as permission evidence.
@@ -39,6 +39,15 @@ Use this checklist for the release dry run. Mark only checks that actually ran o
 - [ ] Required notices/attribution are preserved.
 - [ ] Unknown/custom/missing licenses are blocked or excluded.
 
+## Allowlist and clean package
+
+- [ ] `allowlist.txt` is derived from reviewed manifest decisions.
+- [ ] Clean package was built into a new directory.
+- [ ] No whole runtime/private directory was copied first.
+- [ ] Main files include required references, examples, scripts and notices.
+- [ ] Generated files were regenerated when practical.
+- [ ] Full clean package file list matches the allowlist/manifest.
+
 ## Security and privacy
 
 - [ ] `.env*`, credentials, tokens, cookies and key material are excluded.
@@ -48,21 +57,12 @@ Use this checklist for the release dry run. Mark only checks that actually ran o
 - [ ] Hidden files were reviewed.
 - [ ] Large files were reviewed.
 - [ ] Symlink targets were reviewed.
-- [ ] Manual secret-pattern scan ran on the staging tree.
-- [ ] Manual private-path scan ran on the staging tree.
+- [ ] Manual secret-pattern scan ran on the clean package.
+- [ ] Manual private-path scan ran on the clean package.
 - [ ] `git diff --check` passed.
 - [ ] `gitleaks` result recorded, or unavailability stated.
 - [ ] `trufflehog` result recorded, or unavailability stated.
 - [ ] Any exposed live secret was rotated and the scans rerun.
-
-## Allowlist and package
-
-- [ ] `allowlist.txt` is derived from reviewed manifest decisions.
-- [ ] Package was built into a new clean staging directory.
-- [ ] No whole runtime/private directory was copied first.
-- [ ] Main files include required references, examples, scripts and notices.
-- [ ] Generated files were regenerated when practical.
-- [ ] Full staged file list matches the allowlist/manifest.
 
 ## Public documentation
 
@@ -90,7 +90,7 @@ Use this checklist for the release dry run. Mark only checks that actually ran o
 
 ## Publication
 
-- [ ] Public repository/registry was created or updated from the clean staging package.
+- [ ] Public repository/registry was created or updated from the clean package.
 - [ ] Visibility and default branch were verified.
 - [ ] Public license and notices are present.
 - [ ] Internal issue content/private links were not copied into the public artifact.

@@ -2,15 +2,9 @@
 name: benchmark
 description: >-
   Use when choosing between engines or models for an agent pipeline and the
-  answer must come from measurement on your own data, not from marketing pages:
-  speech recognition for meeting recordings, the model that turns a transcript
-  into notes, the critic model that checks it. Runs every variant in an
-  isolated container, measures time, cost per hour of input (USD and RUB, with
-  price source and date) and quality (WER/CER and course terms for ASR; code
-  checks plus a judge of a different model for LLM steps), writes
-  results.json/csv and one static analytics page. Triggers on "бенчмарк",
-  "сравни движки", "сколько стоит час записи", "какую модель взять для
-  пайплайна", "benchmark the pipeline", "compare ASR engines".
+  answer must come from measurement on your own data (ASR, author model, or
+  judge model). Triggers on "бенчмарк", "сравни движки", "сколько стоит час
+  записи", "какую модель взять для пайплайна", "benchmark the pipeline".
 ---
 
 # Benchmark
@@ -27,7 +21,7 @@ Each arrow is a slot. A variant fills one slot and keeps the rest fixed.
 
 - «ElevenLabs, Whisper or a Russian engine: what does an hour of our meetings cost and who makes fewer mistakes»;
 - «move the notes step from Claude to GLM: does quality hold»;
-- before a pipeline goes unattended: pick the critic that finds the most real problems.
+- before a pipeline goes unattended: pick the judge that finds the most real problems.
 
 Not for: load testing, latency SLOs of a live service, model evals on public datasets.
 
@@ -37,7 +31,7 @@ Not for: load testing, latency SLOs of a live service, model evals on public dat
 2. **Keys only from env.** The container gets a root-only env file; scripts read variable names from the task and never print values. Error bodies are redacted (some providers echo the key back).
 3. **Same harness for every model.** LLM steps run through `claude -p` (Claude Code headless) against Anthropic-compatible endpoints; only the model changes. Tools, prompt, permissions stay the same.
 4. **Judge is never the author's model.** `llm.py` refuses such a variant.
-5. **No answer leaks.** The author must not see the published result of the same input (a «form reference» that is the answer itself). Give it a sibling of the same kind.
+5. **No answer leaks.** The author must not see the published result of the same input (a "form sample" that is the answer itself). Give it a sibling of the same kind.
 6. **Prices carry source and date.** `prices.json`: every item has `source` and `checked`; FX from the central bank of the day. A number without a source does not go into the report.
 7. **What was not run is a row too.** Missing key, no balance, provider closed to new clients: write the reason and the list price, do not drop the row.
 8. **Private input stays private.** Transcripts and recordings go to a private repo; the analytics page shows only aggregate numbers.
@@ -56,7 +50,7 @@ Not for: load testing, latency SLOs of a live service, model evals on public dat
 
 ## Engines and providers
 
-| Slot | Engine key | Tested | Needs |
+| Slot | Engine id | Tested | Needs |
 |---|---|---|---|
 | ASR | `elevenlabs` (Scribe, optional keyterms) | yes | `ELEVENLABS_API_KEY` |
 | ASR | `openai_compat` (`/v1/audio/transcriptions`: self-hosted GigaAM, speaches, cloud) | yes | server URL, optional key |
@@ -94,15 +88,11 @@ Cost per hour of input: list price (`api_price`), tokens × list price (`tokens`
 
 The skill does not create infrastructure. Follow your infra rules; minimum:
 
-- a separate container for benchmarks, not a production or user container;
 - no inbound exposure; no SSH if the host can exec into it;
-- outbound: internet for APIs; private networks closed except named services;
-- keys in a root-only env file, services started with `EnvironmentFile=`, run as an unprivileged user;
+- services started with `EnvironmentFile=`, run as an unprivileged user;
 - CPU weight below production neighbours (for example `cpuunits` lower than default).
 
 ## Files
 
-- `scripts/asr.py`, `scripts/llm.py`, `scripts/claude_step.py`, `scripts/score.py`, `scripts/report.py`, `scripts/common.py`
-- `task.example.json`: a task with every engine type
 - `prices.example.json`: price table with sources, checked 2026-09-30
 - `examples/adapter_example.py`: a minimal LLM adapter (author → checks → one fix → judge); run end to end with GLM-5.3-Flash as author and GLM-5.3 as judge

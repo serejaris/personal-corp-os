@@ -5,7 +5,7 @@ description: Use when needing strategic project analysis from multiple independe
 
 # CEO Council — Independent Strategic Analysis
 
-Launch parallel sub-agents as isolated experts. Each expert is a **real, well-known person** (Paul Graham, Alex Hormozi, Pieter Levels, Naval Ravikant, Steve Jobs, Eliyahu Goldratt…) and analyzes the same project data strictly through their published philosophy and mental models. No coordination between experts — isolation produces genuine diversity of opinion. Then synthesize consensus and disagreements.
+Launch parallel sub-agents as isolated experts. Each expert is a **real, well-known person** (Paul Graham, Alex Hormozi, Pieter Levels, Naval Ravikant, Steve Jobs, Eliyahu Goldratt…) and analyzes the same data block strictly through their published philosophy and mental models. No coordination between experts — isolation produces genuine diversity of opinion. Then synthesize consensus and disagreements.
 
 Experts the user likes are **hired**: saved as persona files in the HQ and offered first on every next run.
 
@@ -17,7 +17,7 @@ Experts the user likes are **hired**: saved as persona files in the HQ and offer
 Task(
   subagent_type: "general-purpose",
   model: "opus",
-  prompt: "<expert prompt with persona + data>",
+  prompt: "<expert prompt with persona + data block>",
   description: "Paul Graham analysis"
 )
 ```
@@ -38,7 +38,7 @@ council/
   alex-hormozi.md
   alex-hormozi.svg
   sessions/
-    2026-11-10.md      # synthesis of each session
+    2026-11-10.md      # council session
 ```
 
 - Default location: `council/` in the root of the HQ (the folder with `me.md` / `AGENTS.md` / `CLAUDE.md` of the user's headquarters).
@@ -106,6 +106,7 @@ Use `AskUserQuestion` with `multiSelect: true`:
 - Hired experts first (marked "в штабе"), then 4–6 new proposals with their lens and why they fit
 - User can always pick "Other" to name anyone (e.g. "давай Илона Маска и Будду")
 - **Minimum 2 experts.** If the user picks 1, suggest one more for productive disagreement
+- **Optimal count:** 3–4 experts for signal-to-noise (avoid launching too many)
 
 ## Step 3: Gather Current Data
 
@@ -114,9 +115,9 @@ Collect project state to feed all experts:
 - Key metrics / money / data files found during the scan
 - Strategy, plans, calendar load, product ladder
 - Recent decisions (git log --oneline -10)
-- Previous sessions in `council/sessions/`
+- Previous council sessions in `council/sessions/`
 
-**Skip** vanity metrics (stars, clones, traffic). **All experts receive identical data.** Prepare the data block once.
+**Skip** vanity metrics (stars, clones, traffic). **All experts receive the identical data block.** Prepare it once.
 
 ## Step 4: Generate Expert Prompts
 
@@ -131,15 +132,15 @@ Your past advice to this user: [Past advice, if any]
 The question: [user's question / goal, e.g. "plan of actions for the next two months"]
 
 Data:
-[CURRENT PROJECT DATA — identical for all experts]
+[DATA BLOCK — identical for all experts]
 
 Answer as [NAME] would: concrete, opinionated, with the 3 actions you'd take first.
-Respond in the same language as the data provided.
+Respond in the same language as the data block.
 ```
 
 ## Step 5: Execute
 
-Launch ALL selected experts in **one message** using multiple Task tool calls. Wait for all results.
+Launch all selected experts per "How to Launch Experts" above and wait for all results.
 
 ## Step 6: Synthesize
 
@@ -161,7 +162,7 @@ Launch ALL selected experts in **one message** using multiple Task tool calls. W
 _To be filled after discussion._
 ```
 
-Save to `council/sessions/[DATE].md`. If the user asked for HTML — also render it as an HTML page next to it and open in the browser.
+Save the council session to `council/sessions/[DATE].md`. If the user asked for HTML — also render it as an HTML page next to it and open in the browser.
 
 ## Step 7: Hire
 
@@ -172,15 +173,3 @@ After the synthesis ask once (`AskUserQuestion`, multiSelect): **"Кого ос�
 - The user may say "обогати персону книгой X" — read the source and add notes under `Sources`.
 - Draw a portrait for every new hire: `council/<slug>.svg`, the person's lens shown with simple shapes by the `visual-grammar` skill (https://github.com/serejaris/visual-grammar), not a face. No skill — a plain SVG with the name and one shape for the lens.
 - Commit `council/` if it is in git.
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---|---|
-| Starting from scratch every run | Step 0: read `council/` and offer hired experts first |
-| Picking experts without asking the user | ALWAYS use AskUserQuestion first |
-| Fictional roles ("Head of Growth") | Use real people with published philosophies |
-| Using bash to launch experts | ONLY the Task tool |
-| Giving experts different data | One data block, pasted into all prompts |
-| Too many experts | 3–4 is optimal for signal-to-noise |
-| Skipping synthesis or hiring | Synthesis is the value; Step 7 makes the council persistent |

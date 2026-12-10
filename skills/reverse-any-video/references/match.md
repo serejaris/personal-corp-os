@@ -10,9 +10,9 @@ Where earlier rebuilds lost points on drawn layers, and what fixed it.
 
 ## Size, type and position
 
-- Size text from its ink, not by eye: crop the line in a source frame and the same line in a snapshot of yours, compare the ink boxes' height and width, and scale size, then `letter-spacing`, until both agree within a few pixels. A substitute font usually sets wider; compare numerals too. Then compare the ink's darkness for weight, and look for an outline or shadow.
-- Match the family by its traits (geometry, contrast, x-height, terminals) and try two or three candidates at the measured size before choosing. Prefer a bundled font, then a Google Fonts family in `assets/fonts/`. Say in the report which fonts are substitutes.
-- Positions come from measured boxes in source pixels; the canvas is the source's size, so they go in as measured.
+- Size text from its ink, not by eye: crop the line in an original frame and the same line in a snapshot of yours, compare the ink boxes' height and width, and scale size, then `letter-spacing`, until both agree within a few pixels. A substitute font usually sets wider; compare numerals too. Then compare the ink's darkness for weight, and look for an outline or shadow.
+- Match the family by its traits (geometry, contrast, x-height, terminals) and try two or three candidates at the measured size before choosing. Prefer a bundled font, then a Google Fonts family in `assets/fonts/`.
+- Positions come from measured boxes in original pixels; the canvas is the original's size, so they go in as measured.
 
 ## Look
 

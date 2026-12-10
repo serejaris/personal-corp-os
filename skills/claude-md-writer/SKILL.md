@@ -5,18 +5,18 @@ description: Use when creating or refactoring CLAUDE.md files - enforces best pr
 
 # CLAUDE.md Writer
 
-Creates and refactors CLAUDE.md files following official Anthropic best practices (2025).
+Creates and refactors CLAUDE.md files following Anthropic best practices.
 
-## Golden Rules
+## Golden Principles
 
-| Rule | Why |
-|------|-----|
+| Principle | Why |
+|-----------|-----|
 | **CLAUDE.md < 200 lines** | Loads on EVERY request, costs tokens |
 | **Rules files < 500 lines each** | Official recommendation per file |
-| **Critical rules FIRST** | Top = highest priority |
-| **Modular rules → `.claude/rules/`** | Conditional loading, organized |
-| **Use `paths:` frontmatter** | Load rules only for matching files |
-| **No linting rules** | Use ESLint/Prettier/Biome instead |
+| **Critical instructions FIRST** | Top = highest priority |
+| **Modular rules files → `.claude/rules/`** | Conditional loading, organized |
+| **Use `paths:` frontmatter** | Load rules files only for matching files |
+| **No linting instructions** | Use ESLint/Prettier/Biome instead |
 | **Pointers over copies** | Files change, references stay valid |
 
 ## Memory Hierarchy
@@ -35,11 +35,11 @@ Use `/memory` command to see currently loaded files.
 
 ## 3-Tier Documentation System
 
-Official recommendation for large projects:
+Pattern for large projects:
 
 | Tier | Location | Loads | Target |
 |------|----------|-------|--------|
-| **1. Foundation** | `CLAUDE.md` | Always | < 200 lines |
+| **1. CLAUDE.md** | `CLAUDE.md` | Always | < 200 lines |
 | **2. Component** | `.claude/rules/{component}/` | When working in component | < 500 lines |
 | **3. Feature** | Co-located with code | When working on feature | As needed |
 
@@ -96,9 +96,9 @@ See `.claude/rules/` for:
 One line: Next.js 15, PostgreSQL, TypeScript
 ```
 
-## Conditional Rules (Path-Specific)
+## Conditional Rules Files (Path-Specific)
 
-Use YAML frontmatter for file-type-specific rules:
+Use YAML frontmatter for file-type-specific rules files:
 
 ```markdown
 ---
@@ -132,15 +132,15 @@ paths: "{src,lib}/**/*.ts, tests/**/*.test.ts"
 
 **Note:** Wrap patterns in quotes for YAML safety.
 
-Rules with `paths:` only load when working with matching files → saves tokens.
+Rules files with `paths:` only load when working with matching files → saves tokens.
 
 ## Workflow: New Project
 
 1. Run `/init` for base CLAUDE.md
 2. Review and trim generated content
-3. Identify critical rules — what breaks if ignored?
+3. Identify critical instructions — what breaks if ignored?
 4. Create `.claude/rules/` for domain-specific docs
-5. Keep main file < 100 lines
+5. Keep CLAUDE.md < 100 lines
 
 ## Workflow: Refactor Existing
 
@@ -167,7 +167,7 @@ Rules with `paths:` only load when working with matching files → saves tokens.
 | API documentation | `.claude/rules/api.md` |
 | Git workflow | `.claude/rules/git.md` |
 | Personal preferences | `CLAUDE.local.md` (gitignored) |
-| Code style rules | `.eslintrc` / `biome.json` (NOT docs) |
+| Code style instructions | `.eslintrc` / `biome.json` (NOT docs) |
 
 ## Import Syntax
 
@@ -200,45 +200,6 @@ Personal project settings (auto-gitignored):
 | Mistake | Fix |
 |---------|-----|
 | 500+ lines | Split into `.claude/rules/` |
-| SQL examples inline | → `rules/database.md` |
-| "Run prettier" rules | Use tool config files |
-| Full API docs | → `rules/api.md` |
-| Deployment instructions | → `rules/deploy.md` |
-| Code in CLAUDE.md | Use `@file:line` references |
-| Negative rules only | Add alternatives: "Don't X; use Y instead" |
-
-## Quality Checklist
-
-Before finishing:
-
-- [ ] CLAUDE.md < 200 lines?
-- [ ] Each rules file < 500 lines?
-- [ ] Critical rules at top?
-- [ ] No task-specific content in main file?
-- [ ] No code style rules (use ESLint/Prettier)?
-- [ ] `.claude/rules/` for domain-specific docs?
-- [ ] Subdirectories for components (frontend/, backend/)?
-- [ ] `paths:` frontmatter for conditional loading?
-- [ ] `@` references instead of duplication?
-- [ ] CLAUDE.local.md for personal prefs?
-
-## Useful Commands
-
-| Command | Purpose |
-|---------|---------|
-| `/init` | Generate initial CLAUDE.md |
-| `/memory` | View loaded memory files |
-
-## Sources
-
-Official:
-- code.claude.com/docs/en/memory (Memory management, paths, globs)
-- anthropic.com/engineering/claude-code-best-practices
-- claude.com/blog/using-claude-md-files
-
-Community:
-- thedocumentation.org/claude-code-development-kit (3-Tier System)
-- claudefa.st/blog/guide/mechanics/rules-directory
-- humanlayer.dev/blog/writing-a-good-claude-md
-
-Updated: Jan 2026
+| "Run prettier" instructions | Use tool config files |
+| Code in CLAUDE.md | Use `@file` references |
+| Negative instructions only | Add alternatives: "Don't X; use Y instead" |

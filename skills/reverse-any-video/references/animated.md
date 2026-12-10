@@ -15,5 +15,3 @@ Say so before starting, in the person's language. For example:
 ## Retime and frame
 
 Compare a stable shape at the shot's start and end with `npx hyperframes diff <video> . --at t,t,…`, then set scale and position. A cut clip keeps the original's timing: set `data-media-start` to the shot's first frame and leave the playback rate at 1.
-
-`REVERSE.md` lists which layers are code, which are sprites and which are clips.

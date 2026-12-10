@@ -1,13 +1,13 @@
 ---
 name: meeting-copilot
-description: Use when preparing for, running, or closing a live meeting with an AI assistant dashboard. Triggers on "meeting copilot", "live copilot", "prepare for a call", "update copilot", "close the session", or requests to turn transcript chunks into meeting questions, topic maps, decisions, and follow-ups.
+description: Use when preparing for, running, or closing a live meeting with an AI assistant dashboard. Triggers on "meeting copilot", "live copilot", "prepare for a call", "update copilot", "close the session", or requests to turn transcript deltas into meeting questions, topic maps, decisions, and follow-ups.
 ---
 
 # Meeting Copilot
 
 Create and maintain a local HTML dashboard for a live meeting. The dashboard gives the user a second-screen view of context, questions, topic progress, decisions, risks, and follow-ups while the call is happening.
 
-This skill is designed for private workspaces. Do not publish raw transcripts, client names, personal notes, or generated meeting artifacts unless the user explicitly asks for a sanitized export.
+This skill is designed for private workspaces.
 
 ## Modes
 
@@ -16,7 +16,7 @@ Use one of three modes:
 | Mode | When | Output |
 | --- | --- | --- |
 | CREATE | Before the meeting | A local dashboard app with prepared context and questions |
-| UPDATE | During the meeting | Updated questions, topics, decisions, risks, and follow-ups from transcript chunks |
+| UPDATE | During the meeting | Updated questions, topics, decisions, risks, and follow-ups from transcript deltas |
 | CLOSE | After the meeting | Final summary, action items, CRM or notes updates, and optional sanitized export |
 
 ## CREATE
@@ -48,6 +48,8 @@ YYYY-MM-DD-meeting-copilot/
     diff.py
 ```
 
+Create `state/diff.py` using the suffix-diffing script in UPDATE below.
+
 Dashboard tabs:
 - `briefing.js`: meeting goal, known context, participants, constraints
 - `questions.js`: grouped live questions
@@ -68,7 +70,7 @@ Then open `http://127.0.0.1:8080`.
 
 Input is usually a full transcript copied from a transcription tool. Treat it as sensitive.
 
-Use suffix diffing so the agent processes only the new part:
+Use suffix diffing so the agent processes only the delta:
 
 ```python
 #!/usr/bin/env python3
@@ -95,15 +97,15 @@ Recommended update flow:
 1. Save incoming transcript to `state/transcript-new.txt`.
 2. Run `python3 state/diff.py < state/transcript-new.txt > state/delta.txt`.
 3. Read `state/delta.txt`.
-4. Update only live tabs: `questions.js`, `topics.js`, `decisions.js`, `followups.js`.
+4. Update only live tabs: `questions.js`, `topics.js`, `decisions.js`, `followups.js` (update long-term profile or history files only when the user asks).
 5. Move `state/transcript-new.txt` to `state/transcript.txt`.
 6. Tell the user what changed and ask them to refresh the dashboard.
 
-Do not update long-term profile or history files during UPDATE unless the user asks. Keep the live loop fast.
+Keep the live loop fast.
 
 ## Question Design
 
-Group questions by topic. Avoid one long list.
+Group questions by topic.
 
 Use 3 to 6 groups, with 3 to 6 questions per group:
 
@@ -134,18 +136,18 @@ Use a compact visual language:
 - warning marker: blocked or risky
 - check marker: decided
 
-If using a graph, include only topics, projects, concepts, decisions, and risks. Do not put private participant names into public exports.
+If using a graph, include only topics, projects, concepts, decisions, and risks.
 
 ## CLOSE
 
 At the end of the meeting:
 
-1. Process the final transcript chunk.
+1. Process the final delta.
 2. Write a concise meeting summary.
 3. Extract decisions, action items, owners, deadlines, and open questions.
 4. Update the user's chosen system of record, for example CRM, project issue, notes folder, or ticket.
 5. Create a follow-up message draft.
-6. If requested, create a sanitized export with names, company data, private links, and raw transcript removed.
+6. If requested, create a sanitized export (see Privacy Rules).
 
 Close output template:
 
@@ -168,7 +170,7 @@ Close output template:
 
 ## Privacy Rules
 
-Never put these in public artifacts:
+Never put these in a sanitized export:
 - raw transcript
 - private names, emails, handles, phone numbers
 - company secrets, pricing, revenue, pipeline data
@@ -176,7 +178,7 @@ Never put these in public artifacts:
 - authentication tokens, meeting links, calendar links
 - internal prompts, model names, or routing rules that expose private operations
 
-For public examples, use placeholders:
+For sanitized exports, use placeholders:
 - `Participant A`
 - `Company X`
 - `~/workspace/crm`
@@ -187,6 +189,5 @@ For public examples, use placeholders:
 Before calling the work done:
 - dashboard opens locally
 - tabs render without console-breaking syntax errors
-- sensitive data is not present in public docs
 - close summary has decisions and action items separated
-- generated public export is clearly marked as sanitized
+- sanitized export is clearly marked as sanitized

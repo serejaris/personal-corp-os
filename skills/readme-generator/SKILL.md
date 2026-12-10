@@ -5,7 +5,7 @@ description: Use when creating or rewriting README.md for projects. Triggers on 
 
 # README Generator
 
-Generate human-focused README files following current best practices.
+Generate README files.
 
 **Core principle:** README is for humans, not agents. Research → Analyze → Write.
 
@@ -17,24 +17,6 @@ Generate human-focused README files following current best practices.
 - Rewriting outdated README
 - User asks "write/create/update README"
 
-## Process
-
-```dot
-digraph readme_flow {
-    rankdir=TB;
-    "1. Research best practices via Exa" [shape=box];
-    "2. Analyze project structure" [shape=box];
-    "3. Identify project type" [shape=diamond];
-    "4. Write README with appropriate sections" [shape=box];
-    "5. Commit and push if requested" [shape=box];
-
-    "1. Research best practices via Exa" -> "2. Analyze project structure";
-    "2. Analyze project structure" -> "3. Identify project type";
-    "3. Identify project type" -> "4. Write README with appropriate sections";
-    "4. Write README with appropriate sections" -> "5. Commit and push if requested";
-}
-```
-
 ## Step 1: Research
 
 **Always search first** for current README best practices:
@@ -43,10 +25,14 @@ digraph readme_flow {
 mcp__exa__web_search_exa: "best practices README.md {year} {project_type}"
 ```
 
+If Exa is unavailable, skip this step and note it in one line.
+
 Look for:
 - Current trends in README structure
 - Examples from similar projects
 - What sections are essential vs optional
+
+Done when you have the current README best-practice findings (or noted Exa is unavailable).
 
 ## Step 2: Analyze Project
 
@@ -55,6 +41,8 @@ Read these files to understand the project:
 - `package.json` / `pyproject.toml` / `Cargo.toml`
 - Main entry points
 - Test files (understand features)
+
+Done when you know the project's purpose, runtime/dependencies, entry points, and features.
 
 ## Step 3: Identify Project Type
 
@@ -65,6 +53,8 @@ Read these files to understand the project:
 | **Web App** | Features, Quick start, Architecture diagram |
 | **Full-stack** | Architecture, Quick start both parts, Tech stack |
 | **AI/ML** | Model info, Requirements (GPU), Examples |
+
+Done when the project is matched to a row in the table above.
 
 ## Step 4: README Structure
 
@@ -77,7 +67,7 @@ Read these files to understand the project:
 
 Brief description (2-3 sentences max).
 
-## What It Does / Features
+## Features
 - Bullet points of capabilities
 - Focus on VALUE not implementation
 
@@ -102,7 +92,7 @@ Table format preferred
 
 | Section | When to Include |
 |---------|-----------------|
-| Architecture diagram | Web apps, full-stack, complex systems |
+| Screenshot or architecture diagram | Web apps, full-stack, complex systems |
 | Project Structure | Open source, contribution expected |
 | API Reference | Libraries, SDKs (or link to docs) |
 | Related Skills | If Claude Code skills exist |
@@ -110,20 +100,21 @@ Table format preferred
 | Configuration | Apps with config files |
 | Known Limitations | If significant gotchas exist |
 
+Done when `README.md` includes every essential section plus all applicable optional sections.
+
+## Step 5: Commit
+
+Commit and push `README.md` only if requested.
+
+Done when `README.md` is written and, if requested, committed.
+
 ## Writing Style
 
-**DO:**
 - Start with value, not implementation
 - Use active voice
 - Keep sentences short
 - Include runnable examples
-- Write for humans scanning quickly
-
-**DON'T:**
-- Include API reference for internal use
-- Write walls of text
-- Use jargon without explanation
-- Include every possible option
+- Write for scanning
 
 ## Related Skills Section
 
@@ -137,23 +128,12 @@ If project has Claude Code skills, add:
 | `skill-name` | "trigger phrase" | Brief description |
 ```
 
-## Quick Reference
-
-| Project has... | Include |
-|----------------|---------|
-| Web UI | Screenshot or architecture |
-| CLI | Options table, examples |
-| API | Endpoint summary (not full docs) |
-| AI/ML | Model, hardware requirements |
-| Claude skills | Related Skills table |
-| Complex arch | Mermaid diagram |
-
 ## Common Mistakes
 
 | Mistake | Fix |
 |---------|-----|
 | API docs dump | Link to separate file or remove |
-| No quick start | Add "clone → run" in < 5 steps |
+| No quick start | Add "clone → run" in < 5 commands |
 | Wall of text | Use bullets, tables, code blocks |
 | Missing requirements | Always list runtime + system reqs |
 | Generic description | Start with specific value prop |

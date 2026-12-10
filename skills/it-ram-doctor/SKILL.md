@@ -1,12 +1,10 @@
 ---
 name: it-ram-doctor
 description: >-
-  Process tails that hold memory for nothing: finds them and, on the owner's word, kills them. Use on "slow", "swap", "low memory", "kill the tails", "clean up memory", "ram doctor", and after closing heavy apps.
+  Process tails that hold memory for nothing: finds them and, on the owner's word, kills them. Use on "slow", "swap", "kill the tails", and after closing heavy apps.
 ---
 
 # it-ram-doctor
-
-The snapshot only reads; step 4 kills, and only on the owner's word.
 
 ## When memory is short
 
@@ -27,23 +25,23 @@ No signs: clean only on a direct request. Measure a process by `top -o mem` or `
    ssh -o BatchMode=yes -o ConnectTimeout=8 <alias> 'bash -s' < scripts/tails-<os>.sh   # remote
    ```
 
-   Keep the script's summary as the "before" and take the top of `top -o mem`: the table omits launchd services (on Linux, `.service` units), system processes, Claude.app and children of active sessions, and one live job (a local whisper run, 9 GB) can outweigh all the tails. Done when you hold the table, the summary and the top of `top`.
+   Keep the script's summary as the "before" and take the top of `top -o mem`: the table omits the Off limits items and system processes, and one live job (a local whisper run, 9 GB) can outweigh all the tails. Done when you hold the table, the summary and the top of `top`.
 
-2. **Decide.** The "Action" column sets what to do with a class (the script prints the Russian labels shown):
+2. **Decide.** The "Action" column sets what to do with a class (the script prints the Russian class labels shown and a `причина и что умрёт вместе` / "dies with it" column):
 
    | Class | What it is | Action |
    |---|---|---|
-   | `claude-сессия` (claude session) | Claude Code CLI, bundled with Desktop or standalone | kill if a tail |
-   | `хвост закрытого приложения` (closed-app tail) | processes of `X.app` with PPID 1 while `X` is not running, and everything under them | kill |
+   | `claude-сессия` (claude session) | Claude Code CLI, bundled with Claude.app or standalone | kill if a tail |
+   | `хвост закрытого приложения` (closed-app remnant) | processes of `X.app` with PPID 1 while `X` is not running, and everything under them | kill |
    | `сирота` (orphan) | a worker with PPID 1: omp/bun, Chrome for Testing, npx/MCP, grok/codex; duplicates marked | kill |
    | `dev-сервер` (dev server) | `http.server`, vite, `npm run dev` without a parent, older than a day | ask |
    | `зомби` (zombie) | STAT Z older than a minute | its parent reaps it: name the parent |
 
-   The script does not know session activity: match the id from the row against `list_sessions`. A tail is a session with `lastActivityAt` older than 12 h, not `isRunning`, with no work going on. Id "не найдена" (not found) and sessions on a remote machine (`list_sessions` does not know them): ask. Done when every row has an action and every claude row has a verdict: tail, live or ask.
+   The script does not know session activity: match the id from the row against `list_sessions`. An idle claude session is a tail if `lastActivityAt` is older than 12 h, it is not `isRunning`, and no work is going on. Id "не найдена" (not found) and sessions on a remote machine (`list_sessions` does not know them): ask. Done when every row has an action and every claude row has a verdict: tail, live or ask.
 
-3. **Show.** The table to the owner: row, action, what dies with it. Before killing a claude process, name its dev servers and ports from the "dies with it" column. "Kill" and "clean up" go straight to step 4; "slow" and "swap" wait for the word. Done when the owner sees the table and the word is received or not needed.
+3. **Show.** The table to the owner: row, action, what dies with it. Before killing a claude session, name its dev servers and ports from the script's "dies with it" (`причина и что умрёт вместе`) column. "Kill" and "clean up" go straight to step 4; "slow" and "swap" wait for the word. Done when the owner sees the table and the word is received or not needed.
 
-4. **Kill.** Only rows that passed step 2, in bash with an array, with a check and a follow-up KILL:
+4. **Kill.** Only rows with action "kill", and "ask" rows after the owner's yes, in bash with an array, with a check and a follow-up KILL:
 
    ```bash
    # bash -c: in zsh `kill $pids` with a string silently kills nothing
@@ -56,10 +54,10 @@ No signs: clean only on a direct request. Measure a process by `top -o mem` or `
 
    Done when no pid from the array answers `kill -0` and the ports of killed dev servers are free.
 
-5. **Verify.** Run the script again. Report to the owner: pressure and the candidates' RSS before and after; swap does not shrink until a reboot, so it is not the measure. A killed claude session stays in the app's list and comes back on the next message. Killing the CLI does not free the memory of Desktop's renderer and main processes: that needs an app restart, on the owner's word, after checking it will not interrupt needed work, with another reading. Done when the run shows no killed candidates and "before" and "after" are named.
+5. **Verify.** Run the script again. Report to the owner: pressure and the tails' RSS before and after; swap is not the measure (see "When memory is short"). A killed claude session stays in Claude.app's list and comes back on the next message. Killing a claude session does not free the memory of Claude.app's renderer and main processes: that needs a Claude.app restart, on the owner's word, after checking it will not interrupt needed work, with another reading. Done when the run shows no killed tails and "before" and "after" are named.
 
 ## Off limits
 
-- the current session, active and `isRunning` claude sessions;
-- launchd services;
+- the current session, active and `isRunning` claude sessions, and their children;
+- launchd services (on Linux, `.service` units);
 - Claude.app.

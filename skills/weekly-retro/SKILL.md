@@ -1,6 +1,6 @@
 ---
 name: weekly-retro
-description: Use when the user is closing an ISO week, reviewing planned outcomes against evidence, interviewing work Areas, resolving unfinished commitments, or asking for "ретро", "weekly retro", "week review", or lessons from the week.
+description: Use when the founder is closing an ISO week, reviewing planned outcomes against evidence, interviewing work Areas, resolving unfinished commitments, or asking for "ретро", "weekly retro", "week review", or lessons from the week.
 ---
 
 # Weekly Retro
@@ -11,68 +11,7 @@ Structured weekly retrospective. Gather facts from code and project management t
 
 ## Setup
 
-Before first use, define these in your project's `CLAUDE.md`:
-
-```markdown
-## Weekly Retro Config
-
-### Repos to scan
-List all repos the agent should check for commits:
-- ~/Projects/main-app
-- ~/Projects/marketing-site
-- ~/Projects/docs
-
-### GitHub owner
-Your GitHub username or org for issue search:
-- owner: your-github-handle
-
-### GitHub Project ID
-Project board where retro issues land:
-- project_id: 7
-
-### Canonical files (single source of truth)
-Files that hold authoritative data — agent must check these before writing numbers:
-- data.md — prices, revenue, historical totals
-- product.md — current offers
-- insights.md — strategic conclusions
-
-### Retro log path
-Where retro artifacts are saved. Two files per retro live here:
-- `WNN.md` — interview log + final summary
-- `WNN-outcomes.md` — outcomes scorecard (planned outcomes vs evidence)
-
-Example:
-- retro_log_path: docs/retro/
-
-### Task routing
-Map task types to repos so issues land in the right place:
-| Type | Repo |
-|------|------|
-| Backend bugs | main-app |
-| Marketing | marketing-site |
-| Strategy, cross-cutting | project-brain |
-
-### Interview topics (customize to your business)
-Ordered list of areas to cover:
-1. Product delivery
-2. Sales / pipeline
-3. Calendar events
-4. New initiatives
-5. Research / strategy
-6. Open question
-
-### Work Areas (customize names, goals, and colors)
-Each Area is a stable responsibility lens used by retro, planning, and the living weekly page:
-1. Delivery
-2. Sales
-3. Systems
-4. Content
-5. People
-6. Strategy
-7. Wealth (recovery habits such as sport and reflection)
-```
-
-No separate init skill needed — this section is the setup. Copy the config block above into your `CLAUDE.md`, fill in your values, and the skill is ready.
+Config is required before Phase 1: define the shared `Agent Operations Config` (see [weekly-planning](../weekly-planning/SKILL.md#setup)) and retro-specific fields in [references/config.md](references/config.md) inside your project's `CLAUDE.md`. No separate init skill needed — [references/config.md](references/config.md) is the setup.
 
 ## Two modes — never mix
 
@@ -82,28 +21,17 @@ If the founder wants to switch to planning before retro is done: "OK, N topics s
 
 ## Iron Rules
 
-```dot
-digraph rules {
-    rankdir=LR;
-    "Calendar event" -> "ASK what it is" [label="don't assume"];
-    "Want to create issue" -> "VERIFY: gh + ls + git" [label="first"];
-    "Learned a fact" -> "WRITE immediately" [label="canonical/issue"];
-    "Want to recommend" -> "Finish gathering facts" [label="not before Phase 4"];
-    "Numbers diverge" -> "Show divergence" [label="don't write silently"];
-}
-```
-
 1. **ASK don't ASSUME** — Calendar says "Meeting (Name)"? Does NOT mean you know what it was. Ask.
 2. **VERIFY before CREATE** — Check for duplicates (`gh issue list --search`) + clarify scope. If fact is NEW and no issue exists — ask the founder: "Is this a task? What exactly should be done, in which repo?" Not every mention = issue.
 3. **SAVE immediately** — Learned a fact? Edit/Write right now. "Noted" without writing = not noted.
-4. **NO FABRICATION** — Don't invent numbers. Not in canonical files or live stats? Don't write it.
-5. **INTERVIEW FIRST** — Data from git/issues is NOT sufficient. The founder knows context that is written nowhere.
+4. **SOURCED NUMBERS** — Every number comes from a canonical file or a live query.
+5. **INTERVIEW FIRST** — Data from git/issues is NOT sufficient. The founder knows context that is written nowhere. Finish gathering facts before making recommendations.
 6. **One question at a time** — One topic, answer, write it down, next.
 7. **CONFLICT RESOLUTION** — If the founder states a number different from canonical source, show the divergence: "data.md says 25, you say 30. Which is correct?" Write only after resolution.
 8. **PHASE DISCIPLINE** — Phase 2 (interview) writes ONLY to the retro log file (`$RETRO_LOG_PATH/WNN.md`). Do NOT create issues, do NOT edit canonical files, do NOT touch CRM/contact cards in Phase 2. All canonical mutations are Phase 6 batch. All new issues are Phase 5 batch after explicit founder approve.
-9. **OUTCOMES SCORECARD REQUIRED** — Before Phase 2, read `$RETRO_LOG_PATH/WNN-outcomes.md` (written by the planning skill at the start of the week). Fill Status for each outcome via fast subagent (evidence from issues / calendar / canonical files). If the file does not exist — ask founder to reconstruct or skip explicitly, do not silently go into free interview.
+9. **OUTCOMES SCORECARD REQUIRED** — see Phase 1.5.
 10. **WEEK ENDS WITH ZERO OPEN WNN ITEMS** — The retro is not closed until every open issue labeled with the closing week (`retro:WNN` or `WNN`) gets a terminal decision: **close** / **drop** / **promote (to epic)** / **spillover** (with explicit causal reason). "Leave it hanging" is NOT a terminal decision. See Phase 5.5.
-11. **NO STALE ROLLOVER** — An item cannot spillover for a 3rd consecutive week. If an issue carries `retro:W{N-2}` + `retro:W{N-1}` and the founder wants another spillover into W{N+1} → STOP. Reformulate as close / drop / promote-to-epic. A re-label is not allowed.
+11. **NO STALE SPILLOVER** — An item cannot spillover for a 3rd consecutive week. If an issue carries `retro:W{N-2}` + `retro:W{N-1}` and the founder wants another spillover into W{N+1} → STOP. Reformulate as close / drop / promote-to-epic. A re-label is not allowed.
 
 ### Numbers trust hierarchy
 
@@ -139,7 +67,7 @@ gh search issues --owner $YOUR_OWNER --state open --json repository,number,title
   --jq '[.[] | select(.labels[].name | startswith("retro:W")) | {repo: .repository.nameWithOwner, n: .number, title, labels: [.labels[].name | select(startswith("retro:W"))], created: .createdAt}]'
 ```
 
-Show summary to the user. Ask for a calendar screenshot (if they don't provide one — work with git/issues, don't insist).
+Show summary to the founder. Ask for a calendar screenshot (if they don't provide one — work with git/issues, don't insist).
 
 ### Previous retro carry-over + aging
 
@@ -206,7 +134,6 @@ Without this phase the retro becomes a free conversation about "what happened" i
 
 - **Did not open the outcomes file** → Phase 2 turns into free discussion. Founder loses honest plan-vs-fact accountability.
 - **Filled Status without evidence** → "done" set on memory alone, false-positive risk. Every "done" requires an evidence row.
-- **Skipped Phase 1.5 because "it's obvious"** → STOP. If the outcomes file exists, reading and filling Status is not optional.
 
 ### When outcomes file is missing
 
@@ -375,7 +302,7 @@ gh search issues --owner $YOUR_OWNER --label "retro:WNN" --state open \
 | 48  | legal    | tax registration    | open 4 retros, blocker = external party | **promote** | not weekly-scope, becomes epic |
 | 99  | docs     | guide draft         | active work, deadline in 5 days    | **spillover → W{N+1}** | normal in-flight |
 
-**Stale-rollover check (Iron Rule 11):** N issues already spilled over 2+ times — for these spillover is FORBIDDEN; choose close/drop/promote only.
+**Stale-spillover check (Iron Rule 11):** N issues already spilled over 2+ times — for these spillover is FORBIDDEN; choose close/drop/promote only.
 ```
 
 4. Founder approves decisions per row (batch is fine: "all as proposed except #99"). Execute per row:
@@ -391,10 +318,10 @@ gh search issues --owner $YOUR_OWNER --label "retro:WNN" --state open \
 
 ### Red flags
 
-- Founder says "leave it hanging, I'll deal with it later" → STOP. "Later" = silent rollover, which is exactly what created the current backlog. Only 4 terminal decisions are allowed. If the founder genuinely can't choose now, default to `spillover` with the reason "founder requested defer" + auto-add to next week's outcomes file (so it comes back in Phase 1.5 next retro as accountability).
+- Founder says "leave it hanging, I'll deal with it later" → STOP. "Later" = silent spillover, which is exactly what created the current backlog. Only 4 terminal decisions are allowed. If the founder genuinely can't choose now, default to `spillover` with the reason "founder requested defer" + auto-add to next week's outcomes file (so it comes back in Phase 1.5 next retro as accountability).
 - Spillover without a reason → STOP. The reason is the blocker. Without it the item drifts forever.
 - Skill tries to enter Phase 6 while `gh search ... --state open` ≠ 0 → STOP, return to Phase 5.5.
-- A stale-rollover (3rd spillover) is being proposed to founder → STOP. Reformulate as close/drop/promote-to-epic — don't offer "spillover" as an option.
+- A stale-spillover (3rd spillover) is being proposed to founder → STOP. Reformulate as close/drop/promote-to-epic — don't offer "spillover" as an option.
 
 ## Phase 6: Canonical updates + Wrap-up
 
@@ -409,35 +336,3 @@ gh search issues --owner $YOUR_OWNER --label "retro:WNN" --state open \
 5. Ask: "Commit changes?" (do NOT commit automatically)
 6. If yes, one atomic commit per repo: `docs: weekly retro WNN`
 7. Do NOT push without explicit request
-
-## Red Flags — STOP
-
-- Creating issue without `gh issue list --search` first -> STOP, check for duplicates
-- Writing a number without source (canonical file, live stats) -> STOP, remove it
-- Assuming what a calendar event was -> STOP, ask
-- Giving recommendations before interview is done -> STOP, gather facts first
-- Saying "noted" without Edit/Write -> STOP, actually write it
-- Founder wants to switch to planning -> STOP, list uncovered topics, give the choice
-- Founder's numbers diverge from canonical -> STOP, show divergence, ask
-- Entering Phase 2 without reading `$RETRO_LOG_PATH/WNN-outcomes.md` -> STOP, Phase 1.5 is mandatory
-- Filling a `done` Status without evidence -> STOP, every `done` needs an issue closed / artifact found / payment confirmed via subagent
-- Phase 2 discussing `done` outcomes -> STOP, founder time wasted; jump to miss / partial / spillover rows
-- Creating issues or editing canonical files in Phase 2 -> STOP, copy into the retro log, batch in Phase 5/6
-- Trying to enter Phase 6 while open `retro:WNN` issues remain -> STOP, return to Phase 5.5
-- Proposing a 3rd consecutive spillover for an issue -> STOP, reformulate as close / drop / promote-to-epic
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|----------------|---------|
-| "Calendar says Meeting — must be a meeting" | Calendar titles are unreliable. Ask. |
-| "Git data is enough for retro" | Git doesn't know context: why, what was decided, what changed |
-| "I'll write it later, let me gather everything first" | Later = never. Write immediately |
-| "This is obviously a main-repo issue" | Route to the correct repo per your task routing config |
-| "Config says date X — so that's the date" | Plans change. Ask for current status |
-| "Roughly $X revenue" | Not in canonical files? Don't write it. Fabrication is unacceptable |
-| "Founder said 30 — so it's 30" | Verbal numbers -> cross-check with live stats/canonical. Show divergence |
-| "This mention needs an issue" | Not every mention = issue. Ask: "Is this a task?" |
-| "Outcomes file is missing, I'll just run an open interview" | STOP. Tell the founder explicitly and offer reconstruct/skip. Silent skip degrades next week's planning. |
-| "I remember this outcome was done" | Memory is not evidence. Each `done` row needs an issue closed / artifact found via subagent before marking. |
-| "We'll triage next week — leave the open WNN items as-is" | This is what created the current backlog. Iron Rule 10: zero open WNN items before Phase 6, four terminal decisions only. |

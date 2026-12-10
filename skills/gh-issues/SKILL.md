@@ -3,71 +3,15 @@ name: gh-issues
 description: >-
   Use when creating, searching, updating, or managing GitHub issues via CLI.
   Triggers: "issue", "create issue", "gh issue", "task tracking",
-  "context", "handoff", "resume task", "session context", "save progress",
+  "handoff", "save progress", "resume task",
   "active tasks", "in-progress", "my tasks", "open issues".
-  Covers: gh commands, bulk operations, JSON/jq, search filters, issue-to-PR workflow,
-  AI session context storage, task workflow with labels.
+  Covers: issue-to-PR workflow, milestones, AI context storage,
+  issue workflow with labels.
 ---
 
 # GitHub Issues CLI
 
-Efficient GitHub Issues management via `gh` CLI with AI session context storage.
-
-## Table of Contents
-
-1. [Quick Reference](#quick-reference)
-2. [JSON Output](#json-output-patterns)
-3. [Search Filters](#advanced-search-filters)
-4. [Bulk Operations](#bulk-operations)
-5. [Issue to PR Workflow](#issue-to-pr-workflow)
-6. [Milestones](#milestones-via-api)
-7. [AI Session Context](#ai-session-context)
-8. [Task Workflow](#task-workflow)
-9. [Examples](#examples)
-10. [Common Mistakes](#common-mistakes)
-
-## Quick Reference
-
-| Task | Command |
-|------|---------|
-| Create issue | `gh issue create -t "Title" -b "Body" -l bug -a @me` |
-| **Active tasks** | `gh issue list -l in-progress -s open` |
-| List open bugs | `gh issue list -l bug -s open` |
-| View as JSON | `gh issue view 123 --json number,title,body,labels,state` |
-| Close with comment | `gh issue close 123 -c "Fixed in #456"` |
-| Edit labels | `gh issue edit 123 --add-label priority:high` |
-| Start work | `gh issue edit 45 --add-label in-progress` |
-| Create branch | `gh issue develop 123 --checkout` |
-| Load context | `gh issue view 45 --json comments --jq '.comments[] \| select(.body \| contains("AI-CONTEXT"))' ` |
-
-## JSON Output Patterns
-
-Always use `--json` for parsing. Fields: `number`, `title`, `body`, `state`, `labels`, `assignees`, `milestone`, `author`, `createdAt`, `updatedAt`, `comments`, `url`.
-
-```bash
-gh issue view 123 --json number,title,labels,state
-gh issue list --json number,title,labels --jq '.[] | select(.labels[].name == "bug")'
-gh issue list -l bug --json number --jq '.[].number'
-```
-
-## Advanced Search Filters
-
-```bash
-gh issue list --search "is:open author:username"
-gh issue list --search "created:>=2026-01-01 created:<=2026-01-07"
-gh issue list --search "label:bug label:priority:high"
-gh issue list --search "is:open -label:wontfix"
-gh issue list --search "milestone:v2.0"
-```
-
-## Bulk Operations
-
-```bash
-gh issue edit 10 15 20 --add-label "priority:high"
-gh issue close 10 15 20 -c "Duplicate of #5"
-gh issue list -l needs-triage --json number --jq '.[].number' | \
-  xargs -I{} gh issue edit {} --add-label reviewed
-```
+Efficient GitHub Issues management via `gh` CLI with AI context storage.
 
 ## Issue to PR Workflow
 
@@ -85,9 +29,9 @@ gh api repos/:owner/:repo/milestones --jq '.[].title'
 gh issue edit 123 -m "v2.0"
 ```
 
-## AI Session Context
+## AI Context
 
-Store session context in GitHub issues for seamless task handoff.
+Store AI context in GitHub issues for seamless handoff.
 
 ### Read Context
 
@@ -106,7 +50,7 @@ gh issue view 45 --json comments --jq '
 ### Save Context
 
 ```bash
-# Create new context comment
+# Create new AI context comment
 gh issue comment 45 --body-file .ai-context.md
 
 # Update existing (replace COMMENT_ID)
@@ -122,20 +66,19 @@ See `references/context-template.md` for full template. Minimal version:
 <!-- AI-CONTEXT:START -->
 ## Context | IN_PROGRESS
 **Files:** `file.py:45`, `other.py:120`
-**Done:** task1, task2
-**Next:** next task
+**Done:** step1, step2
+**Next:** next step
 **Resume:** One-line summary for cold start
 <!-- AI-CONTEXT:END -->
 ```
 
 ### Workflow
 
-1. **Start work** — load context from issue
-2. **Work on task** — track progress mentally
-3. **Pause/Stop** — save context to issue comment
-4. **Resume later** — load context, continue
+1. **Start work** — load AI context from issue
+2. **Pause/Stop** — save AI context to issue comment
+3. **Resume later** — load AI context, continue
 
-## Task Workflow
+## Issue Workflow
 
 Manage issue lifecycle with labels.
 
@@ -148,16 +91,16 @@ Manage issue lifecycle with labels.
 | `blocked` | Blocked |
 | `review` | Needs review |
 
-### View Active Tasks
+### View Active Issues
 
 ```bash
-# My active issues
+# Active issues
 gh issue list -l in-progress -s open
 
 # All my assigned issues
 gh issue list --assignee @me -s open
 
-# Issues with context
+# Active issues (formatted)
 gh issue list -s open --json number,title,labels --jq '
   .[] | select(.labels[].name == "in-progress") | "#\(.number): \(.title)"
 '
@@ -169,12 +112,11 @@ gh issue list -s open --json number,title,labels --jq '
 # Mark as in-progress
 gh issue edit 45 --add-label in-progress --remove-label backlog
 
-# View issue + load context
-gh issue view 45 --json number,title,body,comments --jq '{
-  number, title, body,
-  context: (.comments[] | select(.body | contains("AI-CONTEXT")) | .body) // "No context"
-}'
+# View issue body
+gh issue view 45 --json number,title,body
 ```
+
+Then run [Read Context](#read-context) to load AI context.
 
 ### Pause/Block
 
@@ -197,7 +139,7 @@ gh issue close 45 -c "Done in commit abc123"
 
 ## Examples
 
-### Create Issue for Task
+### Create Issue
 
 ```bash
 gh issue create -t "Simplify bot flow" -b "## Problem
@@ -206,7 +148,7 @@ Bot stopped converting. Current flow is complex.
 ## Reference
 Simple flow example from competitor.
 
-## Tasks
+## Steps
 - [ ] Analyze current flow
 - [ ] Create new diagram
 - [ ] Implement"
@@ -215,11 +157,8 @@ Simple flow example from competitor.
 ### Start Working on Issue
 
 ```bash
-# 1. View issue with context
-gh issue view 45 --json number,title,body,comments --jq '{
-  number, title, body,
-  context: (.comments[] | select(.body | contains("AI-CONTEXT")) | .body) // "No context"
-}'
+# 1. View issue body (and run Read Context above for AI context)
+gh issue view 45 --json number,title,body
 
 # 2. Create branch
 gh issue develop 45 --checkout
@@ -230,10 +169,10 @@ gh issue develop 45 --checkout
 ### Save Progress Before Stopping
 
 ```bash
-# Create context file
+# Create AI context file
 cat > .ai-context.md << 'EOF'
 <!-- AI-CONTEXT:START -->
-## AI Session Context
+## AI Context
 _Last updated: 2026-01-07 16:00_
 
 ### Status
@@ -251,7 +190,7 @@ _Last updated: 2026-01-07 16:00_
 1. Draw simplified flow
 2. Implement changes
 
-### Resume Context
+### Resume
 Simplifying bot flow. Analyzed current state. Next: create diagram.
 <!-- AI-CONTEXT:END -->
 EOF
@@ -262,15 +201,7 @@ gh issue comment 45 --body-file .ai-context.md
 
 ### Resume Work
 
-```bash
-# Load context
-CONTEXT=$(gh issue view 45 --json comments --jq '
-  .comments[] | select(.body | contains("AI-CONTEXT")) | .body
-' 2>/dev/null)
-
-echo "$CONTEXT"
-# Continue from where you left off...
-```
+Run [Read Context](#read-context) to load saved AI context, then continue from where you left off.
 
 ## Common Mistakes
 
@@ -281,4 +212,4 @@ echo "$CONTEXT"
 | Using `grep` on output | Use `--jq` |
 | Forgot `-s all` for closed | Default is open only |
 | `{owner}/{repo}` in API | Use `:owner/:repo` |
-| Duplicate context comments | Update existing, don't create new |
+| Duplicate AI context comments | Update existing, don't create new |

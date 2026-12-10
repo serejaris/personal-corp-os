@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 ARTIFACTS = [
-    (1, "Plan", "intent.md", "владелец задачи принимает intent.md"),
+    (1, "Intent", "intent.md", "владелец задачи принимает intent.md"),
     (2, "Design", "spec.md", "владелец задачи решает спорные места spec.md"),
     (3, "Build", "plan.md", "планировщик-лид сверяет plan.md, высокий риск — владелец"),
 ]

@@ -1,6 +1,10 @@
 ---
 name: tg-bot-ops
-description: Use when operating, debugging, deploying, or monitoring a Telegram bot or Telegram-to-agent gateway. Triggers on "telegram bot down", "bot not responding", "debug bot", "check webhook", "polling vs webhook", "restart bot", "deploy bot", "bot logs", "agent gateway", "Telegram Bot API error", "send test message", "бот не отвечает", "проверь бота", "логи бота", "перезапусти бота". Covers health checks, logs, webhook/polling diagnostics, environment validation, safe restart/deploy checklists, Bot API smoke tests, forum topic delivery, privacy mode, gateway routing, and incident notes.
+description: >-
+  Use when operating, debugging, deploying, or monitoring a Telegram bot or
+  Telegram-to-agent gateway. Triggers on "bot not responding", "check webhook",
+  "restart bot", "deploy bot", "agent gateway", "Telegram Bot API error",
+  "send test message", "бот не отвечает", "перезапусти бота".
 ---
 
 # Telegram Bot Ops
@@ -22,13 +26,13 @@ to the right chat, user, or forum topic.
 - If any real secret appears in the repo, logs, or prompt, stop and tell the
   user it must be rotated before public release.
 
-## Intake
+## Context to collect
 
 If the repo or runtime is unclear, identify:
 
 - bot repo and language/runtime;
 - deployment target: local, Docker, VPS/systemd, Railway, Render, Fly, Vercel, or other;
-- update mode: webhook, polling, or unknown;
+- update mode: HTTP Bot API webhook, HTTP Bot API polling, MTProto bot session, MTProto user session, or unknown;
 - env source for `TELEGRAM_BOT_TOKEN`;
 - expected symptom, chat surface, and timestamp;
 - whether production restart/deploy is allowed.
@@ -38,14 +42,14 @@ If the repo or runtime is unclear, identify:
 1. **Repo and runtime** — inspect entrypoints, process manager, deploy files, and
    current git state.
 2. **Environment** — verify required env var names exist without printing values.
-3. **Update intake** — classify runtime: HTTP Bot API webhook, HTTP Bot API
+3. **Update mode** — classify update mode: HTTP Bot API webhook, HTTP Bot API
    polling, MTProto bot session, or MTProto user session.
 4. **Bot API identity** — for Bot API-token runtimes, run `getMe` using a masked token path.
-5. **Webhook/polling mode** — for Bot API-token runtimes, run `getWebhookInfo`
+5. **Update mode check** — for Bot API-token runtimes, run `getWebhookInfo`
    and inspect runtime logs.
 6. **Single update owner** — resolve `409 Conflict` by reading the error text:
    webhook conflict means webhook/deleteWebhook path; competing `getUpdates`
-   means find the polling owner.
+   means find the update owner.
 7. **Telegram delivery** — use a fresh nonce for Bot API or Telethon/user-session
    E2E when user-visible behavior matters.
 8. **Handler/runtime** — prove the runtime received and processed the update.
@@ -67,7 +71,7 @@ redacted.
 - Telethon is an MTProto client. It can be a bot-account runtime with
   `start(bot_token=...)` or a user-session E2E harness for what a Telegram user
   sees.
-- Pick one primary intake per bot token/account: Bot API webhook, Bot API
+- Pick one update mode per bot token/account: Bot API webhook, Bot API
   polling, MTProto bot session, or MTProto user session. Do not mix without a
   clear deduplication plan.
 
@@ -99,21 +103,20 @@ fresh nonce, short timeout, known update owner, and restore plan.
 
 - Non-General forum topics require preserving `message_thread_id`.
 - General topic is normally sent like an ordinary supergroup message: omit
-  `message_thread_id`. Preserve `message_thread_id` for non-General topics.
+  `message_thread_id`.
 - With privacy mode enabled, bots see targeted commands, replies to the bot,
   inline messages via the bot, service messages, private chats, and channel
   messages where they are a member. Admin bots can receive all group messages.
-- Disabling privacy or removing/re-adding a bot affects group visibility and
-  requires explicit user authorization.
+- Disabling privacy or removing/re-adding a bot affects group visibility (see
+  Public Safety).
 
 ## Restart / Deploy Gate
 
 Before restarting or deploying:
 
-- identify the exact production owner/process;
+- identify the update owner and its process;
 - capture current status and rollback command;
 - state expected downtime or risk;
-- confirm the user authorized the action;
 - run post-restart `getMe`, webhook/polling, and one visible smoke test.
 
 ## Output Format
@@ -125,11 +128,3 @@ Answer with:
 3. **Finding** — the failing layer or confirmed healthy layer.
 4. **Action** — what changed or the next safe step.
 5. **Public safety** — note if any secret, user data, or private payload was found.
-
-## Anti-Patterns
-
-- Claiming "bot works" from unit tests only.
-- Printing raw bot tokens, `.env`, logs, user messages, payment payloads, or DB rows.
-- Changing webhook/polling mode without knowing the current production owner.
-- Running a local polling process with a production token while production is active.
-- Ignoring `message_thread_id` when the bot lives in Telegram forum topics.
