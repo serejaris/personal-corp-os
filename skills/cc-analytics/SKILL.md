@@ -9,7 +9,7 @@ Generate an HTML usage report from `~/.claude/history.jsonl`.
 
 ## Data Sources
 
-- **History:** `~/.claude/history.jsonl` — prompts with timestamps and project paths
+- **History:** `~/.claude/history.jsonl` prompts with timestamps and project paths
 - **Git:** Remote URLs and commit counts per project
 
 ## Generation Script

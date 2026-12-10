@@ -1,59 +1,48 @@
 ---
 name: safe-public-release
 description: >-
-  Use when publishing, open-sourcing, exporting, sanitizing, or moving code,
-  agent skills, prompts, templates, fixtures, datasets, workshop assets, or
-  other artifacts from a private repository, vendor/runtime environment, or
-  mixed working directory into a public repository or registry. Builds a
-  provenance inventory, license/security review, explicit allowlist, clean
-  package, approval dry run, and fresh public clone/install smoke.
-  Triggers on "open source this" or "опенсорсни". NOT for ordinary
-  upstream bugfix PRs, vulnerability disclosure, or creating a corp-* department.
+  Prepare and publish private, vendor, or mixed artifacts into a public repo or
+  registry through an allowlist-first pipeline: owner issue tree, provenance
+  inventory, license and security gates, clean package, approval dry run, and
+  fresh-clone smoke. Triggers on "open source this" or "опенсорсни". Not for
+  upstream bugfix PRs, vulnerability disclosure, or creating a private corp-*
+  department.
 ---
 
 # Safe Public Release
 
-Turn a private, vendor-provided, runtime-generated, or mixed artifact into a public package without leaking secrets, private state, or material that cannot be redistributed.
+Turn a private, vendor, runtime-generated, or mixed artifact into a clean public package without leaking secrets, private state, or restricted material.
 
-One pipeline:
+Pipeline:
 
-`intent → owner issue tree → inventory → provenance → license → allowlist → clean package → security/privacy → docs → approval → publish → fresh public verification → maintenance`
+```text
+owner issue tree -> intent -> inventory -> provenance -> license -> allowlist -> clean package -> security/privacy -> docs -> approval -> publish -> fresh public verification -> maintenance
+```
 
-The skill is **allowlist-first**. Never copy a whole runtime/private directory and hope denylist cleanup finds everything.
+The process is **allowlist-first**. Never copy a whole private or runtime directory and rely on denylist cleanup.
 
 ## Hard safety boundary
 
-Publishing is an outward mutation. Before creating a public repository, changing visibility, pushing a release, or publishing to a registry:
+Before creating a public repo, changing visibility, pushing a release, or publishing to a registry:
 
-1. complete the inventory and release manifest;
-2. reach `PACKAGE-READY` with no unresolved provenance/license/security blockers;
-3. show the approver the release dry run;
-4. receive explicit approval for the named public target and artifact set.
+1. Complete the owner issue tree, inventory, and release manifest.
+2. Reach `PACKAGE-READY` with zero provenance, license, or security blockers.
+3. Show the approver the release dry run.
+4. Receive explicit approval for the exact public target and artifact set.
 
-A request to "prepare" or "review" a release authorizes read-only analysis and private/internal artifacts, not public publication.
+Requests to "prepare" or "review" authorize analysis and internal artifacts only, never public publication.
 
-## What this skill is for
+## Not for
 
-- public agent skills or plugin bundles;
-- prompts, templates, playbooks, starter kits, examples;
-- reusable source extracted from a private project;
-- workshop/course assets selected for public release;
-- benchmark fixtures or datasets;
-- demo repos derived from production/private work;
-- vendor/runtime exports with uncertain provenance;
-- moving an existing private repo or selected subtree to a public repo.
-
-## What this skill is NOT for
-
-- **Upstream bugfix PR:** use the repository's contribution/PR workflow and regression tests.
-- **Security vulnerability disclosure:** use the vendor's private security route.
-- **Tool/product evaluation:** route to the product/runtime owner; evaluation does not grant redistribution rights.
-- **Creating a private corp-* department:** use `corp-new`; it requires a separate approval dry run.
-- **Simple public edit:** when the source is already public, authored by the releaser, clearly licensed, and contains no mixed private/runtime state, use the normal repository workflow.
+- **Upstream bugfix PR**: use the repo PR workflow and regression tests.
+- **Vulnerability disclosure**: use the vendor private security channel.
+- **Tool evaluation**: route to the runtime owner. Evaluation grants no redistribution rights.
+- **Creating a private `corp-*` department**: use `corp-new`.
+- **Ordinary public edit**: when the source is already public, self-authored, clearly licensed, and free of private state, use the normal repo workflow.
 
 ## Setup
 
-Resolve configuration from the user, project instructions, then defaults:
+Resolve settings from user input, project instructions, then defaults:
 
 ```markdown
 ## Safe Public Release Config
@@ -67,155 +56,89 @@ Resolve configuration from the user, project instructions, then defaults:
 - approval_mode: explicit-before-publish
 ```
 
-Do not block preparation when optional scanners are unavailable. Record the limitation, set status `BLOCKED-SECURITY` with `unblock_event: equivalent manual and repository-native checks completed`, and keep the release blocked until those checks pass. Never claim a scan ran when it did not.
-
-## Owner issue tree
-
-Before extraction or packaging, find or create three scopes in the internal owner repo:
-
-1. **Owner epic** — intended release, audience, source, risk owner, definition of done.
-2. **Inventory/review child** — provenance, licenses, companion files, security classification, allowlist.
-3. **Publish/verify child** — public repo/package creation after approval, fresh-clone verification, maintenance.
-
-Separate unrelated work:
-
-- product/tool smoke → product/runtime owner;
-- runner or CI provisioning → infrastructure owner;
-- launch content/distribution → media/community owner;
-- commercial negotiation → sales/CRM owner.
-
-If the user has an issue-management skill such as `manager`, use it for the issue tree and cross-repo links.
+Missing optional scanners do not stop preparation. Record the gap, set `BLOCKED-SECURITY` with `unblock_event: equivalent manual and repository-native checks completed`, and keep publication blocked until those checks pass. Never report an unrun scan as passed.
 
 ## Status model
 
-Use exactly one current status:
+Hold one current status:
+- **Progress**: `DISCOVERED`, `INVENTORY`, `PROVENANCE-CLEARED`, `LICENSE-CLEARED`, `SECURITY-CLEARED`, `PACKAGE-READY`, `APPROVED`, `PUBLISHED`, `VERIFIED`, `MAINTAINED`.
+- **Blocked**: `BLOCKED-PROVENANCE`, `BLOCKED-LICENSE`, `BLOCKED-SECURITY`, `BLOCKED-OWNER-APPROVAL`, `NO-GO-VENDOR-PROTECTED`, `NO-GO-MIXED-PRIVATE-DATA`.
 
-### Progress states
+Every blocked state requires one concrete `unblock_event` (source found, written permission, license clarified, secret rotated, scope cut, or approver sign-off).
 
-- `DISCOVERED`
-- `INVENTORY`
-- `PROVENANCE-CLEARED`
-- `LICENSE-CLEARED`
-- `SECURITY-CLEARED`
-- `PACKAGE-READY`
-- `APPROVED`
-- `PUBLISHED`
-- `VERIFIED`
-- `MAINTAINED`
+## Step 0: Owner issue tree (issue-first)
 
-### Block states
+Before capturing intent or inspecting artifacts, find or create three scopes in `internal_owner_repo` (use `manager` if available):
 
-- `BLOCKED-PROVENANCE`
-- `BLOCKED-LICENSE`
-- `BLOCKED-SECURITY`
-- `BLOCKED-OWNER-APPROVAL`
-- `NO-GO-VENDOR-PROTECTED`
-- `NO-GO-MIXED-PRIVATE-DATA`
+1. **Owner epic**: release scope, audience, source, risk owner, definition of done.
+2. **Inventory and review child**: provenance, licenses, companion files, security review, allowlist.
+3. **Publish and verify child**: public repo or package creation after approval, fresh-clone smoke, maintenance.
 
-Every blocked status needs one concrete `unblock_event`: source found, written permission, license clarified, secret removed and rotated, scope reduced, or approver sign-off.
+Keep unrelated tracks out of this tree: product smoke goes to runtime owner, CI provisioning to infrastructure owner, launch posts to media owner, commercial terms to sales owner.
 
-## Step 1 — Capture the release intent
+## Step 1: Capture release intent
 
-Record:
-
-- intended public artifact/repository;
-- target audience and use case;
-- source environments/repositories/providers;
-- expected bundles;
-- intended public license;
-- approver who can approve publication;
-- maintenance owner after publication.
-
-Do not create the public repository yet.
+Record in the owner epic without creating the public repo yet:
+- intended public repo or registry target
+- audience and use case
+- source repos, environments, or vendors
+- expected file bundles
+- intended public license
+- approver and post-release maintenance owner
 
 Status after: `DISCOVERED`.
 
-## Step 2 — Inventory before copying
+## Step 2: Inventory before copying
 
-Create `release-manifest.yaml` using [the bundled template](references/release-manifest.example.yaml).
+Create `release-manifest.yaml` from [references/release-manifest.example.yaml](references/release-manifest.example.yaml). For each candidate record:
+- stable artifact ID, source provider/author, exact version/tag/commit
+- original license/terms, redistribution basis, modifications
+- complete companion-file bundle, exclusions with reasons, current decision
+- source locator and internal issue link in internal notes only (never in any public manifest)
 
-For each candidate artifact record:
+Visibility inside an app or runtime does not prove ownership or redistribution rights.
 
-- stable artifact ID;
-- source provider/author;
-- source version, tag, commit, or product version;
-- source locator in an **internal** note; public manifest must not contain private absolute paths or internal URLs;
-- original license/terms;
-- redistribution basis;
-- whether it was modified and how;
-- complete companion-file bundle;
-- exclusions and reason;
-- current decision.
+Status after: `INVENTORY` (completed with Step 3).
 
-Visibility inside an application or runtime does not prove ownership or permission to redistribute.
-
-Status after: `INVENTORY` (completed with step 3).
-
-## Step 3 — Classify every file
+## Step 3: Classify every file
 
 | Class | Default decision |
 |---|---|
-| Source authored by the releaser | Candidate after license/security review |
+| Releaser-authored source | Candidate after license and security review |
 | Third-party redistributable source | Candidate with preserved notices |
-| Generated build artifact | Regenerate from allowlisted source |
+| Generated build output | Regenerate from allowlisted source |
 | Runtime state, cache, queue, session | Exclude |
-| Logs, transcripts, histories | Exclude or separate privacy review |
-| Credentials, tokens, cookies, keys | Exclude; rotate if exposed |
-| Customer, student, employee, user data | Exclude; aggregate only under a separate privacy owner |
+| Logs, transcripts, histories | Exclude or run separate privacy review |
+| Credentials, tokens, cookies, keys | Exclude and rotate if exposed |
+| Customer, student, employee, user data | Exclude. Aggregate only under a separate privacy owner |
 | Vendor-protected or unknown source | Block |
 | Mixed bundle | Split before review |
-| Symlink, submodule, archive, binary | Inspect target/content and license before allowlist |
+| Symlink, submodule, archive, binary | Inspect target, content, and license before allowlist |
 
-Every file in the future public tree must be reachable from an explicit allowlist entry.
+Every file in the public tree must trace to an explicit allowlist entry.
 
 Status after: `INVENTORY`.
 
-## Step 4 — Provenance gate
+## Step 4: Provenance gate
 
-For each candidate prove:
-
-- who authored it;
-- which exact version is being released;
-- where companion files come from;
-- what modifications were made;
-- which public license will apply;
-- why redistribution is permitted.
-
-Unknown provenance → `BLOCKED-PROVENANCE`.
-
-Do not publish a "cleaned up" artifact whose origin cannot be explained.
+Prove for each candidate: author, exact version, companion-file origins, modifications, intended public license, and redistribution basis. Unknown origin sets `BLOCKED-PROVENANCE`. Never publish a "cleaned" artifact of unknown origin.
 
 Status after: `PROVENANCE-CLEARED`.
 
-## Step 5 — License gate
+## Step 5: License gate
 
-Check:
+Verify root and per-file notices, dependency and asset licenses, generated-output terms, trademark limits, copyleft terms, and compatibility with the intended public license.
 
-- root and per-file licenses/notices;
-- dependency and embedded asset licenses;
-- generated-output terms;
-- trademark/name restrictions;
-- copyleft/share-alike obligations;
-- redistribution/extraction restrictions;
-- compatibility between source license and intended public license.
-
-Attribution is not permission. A missing, custom, or unclear license means `BLOCKED-LICENSE` until the artifact is excluded or permission is obtained.
-
-The skill does not provide legal advice. When license interpretation changes material risk, record the evidence and route the decision to the appropriate owner or counsel.
+Attribution is not permission. Missing, custom, or unclear license sets `BLOCKED-LICENSE` until excluded or cleared. Route legal interpretation risks to the owner or counsel.
 
 Status after: `LICENSE-CLEARED`.
 
-## Step 6 — Build an explicit allowlist and clean package
+## Step 6: Build allowlist and clean package
 
-Start from the allowlist.
-
-1. Derive `allowlist.txt` from the reviewed manifest.
-2. Include whole functional bundles: main file, references, examples, scripts, required notices.
-3. Regenerate generated files from allowlisted source when possible.
-4. Copy into a new clean package directory.
-5. Compare the complete clean package file list with the manifest.
-
-Example:
+1. Derive `allowlist.txt` from reviewed manifest decisions.
+2. Include complete functional bundles (main file, references, examples, scripts, notices). Orphaning a `SKILL.md` from its references or scripts fails the package.
+3. Regenerate generated outputs from allowlisted source where practical.
+4. Copy into a fresh staging directory and verify the full file list matches the manifest:
 
 ```bash
 rm -rf "$STAGING_ROOT/package"
@@ -225,22 +148,18 @@ cd "$STAGING_ROOT/package"
 find . -type f -print | sort
 ```
 
-Orphaning a `SKILL.md` from its references/scripts is a failed package, even when the main file is safe.
+Status after: `LICENSE-CLEARED`.
 
-Status after: `LICENSE-CLEARED` (clean package built for security checks).
-
-## Step 7 — Security and privacy gate
+## Step 7: Security and privacy gate
 
 Exclude at minimum:
+- all Step 3 excluded classes (`.env*`, keys, certificates, signing material)
+- browser profiles and local storage
+- private absolute paths, internal hostnames, private repo or document links, and private repo issue references (`owner/private-repo#N`)
+- vendor binaries or assets without redistribution rights
+- unreviewed hidden files, archives, or symlink targets
 
-- classes marked `Exclude` in step 3 (including `.env*`, SSH/private keys, certificates, and signing material);
-- browser profiles/local storage;
-- private absolute paths, internal hostnames, private repo/document links;
-- internal issue IDs when they expose confidential structure;
-- vendor binaries/assets without redistribution rights;
-- hidden files, archives, symlink targets not explicitly reviewed.
-
-Run checks on the **clean package** built in step 6, not only the source directory (replace `<private_markers>` with pipe-separated entries from `private_markers` in Setup):
+Run checks on the **clean package** from Step 6 (replace `<private_markers>` with pipe-separated values from Setup):
 
 ```bash
 find . -type l -print
@@ -250,63 +169,47 @@ rg -n --hidden -S '(/Users/|/home/|C:\\Users\\|localhost:[0-9]{2,5}|<private_mar
 git diff --check
 ```
 
-When approved tools are available:
+When installed:
 
 ```bash
 gitleaks detect --no-git --source .
 trufflehog filesystem --no-update .
 ```
 
-A scanner passing does not replace manual review. A live secret finding stops the release: remove it, rotate it, document internally, rebuild the clean package, and rerun all relevant checks.
+Passing scanners do not replace manual review. Any live secret stops the release: remove, rotate, log internally, rebuild the clean package, and rerun checks.
 
 Status after: `SECURITY-CLEARED` (or `BLOCKED-SECURITY`).
 
-## Step 8 — Documentation gate
+## Step 8: Documentation gate
 
-The clean package must contain or link to:
-
-- human-readable `README.md`;
-- install/use/verification command;
-- source attribution and preserved notices;
-- public license;
-- security contact;
-- compatibility/version information;
-- known limitations;
-- maintenance owner and update policy.
-
-Do not claim compatibility that the public smoke test has not verified.
+Clean package must contain: `README.md`, install/use/verification commands, source attribution and notices, public license, security contact, version compatibility, known limitations, maintenance owner and update policy. Claim only compatibility verified by the public smoke test.
 
 Status after: `PACKAGE-READY`.
 
-## Step 9 — Release dry run
+## Step 9: Release dry run
 
-Use [the bundled checklist](references/release-checklist.md). Show the approver a dry-run summary containing:
+Complete [references/release-checklist.md](references/release-checklist.md) and present its Dry-run summary plus the proposed outward action (`create repo | change visibility | push | publish package`) to the approver.
 
-- `public_url` (or planned registry target), `license_basis`, `security_checks` (commands and results), `fresh_clone_command` (plan), and `maintenance_owner` from the step 12 evidence card;
-- release name, allowed artifacts (count and short list), blocked/excluded artifacts (count and reasons), open risks, and proposed outward action (`create repo | change visibility | push | publish package`).
+Stop and wait for explicit approval. Proceed only for the exact approved target and artifact set.
 
-Stop and request explicit approval from the approver. Continue only for the exact target and artifact set approved.
+Status after: `APPROVED` (or `BLOCKED-OWNER-APPROVAL`).
 
-Status after: `APPROVED` (or `BLOCKED-OWNER-APPROVAL` until approved).
-
-## Step 10 — Publish from the clean package
+## Step 10: Publish from clean package
 
 After approval:
+1. Create or update the public repo or registry package from the clean package only.
+2. Preserve public history. Never force-push unrelated work.
+3. Include public license and notices.
+4. Public repo issue references are allowed in public commits. Never reference private repos (`owner/private-repo#N`) or copy private issue bodies or comments into public commits or files.
+5. Verify visibility, default branch, public URL, and release metadata.
 
-1. create/update the public repository or registry package from the clean package;
-2. preserve public history; never force-push unrelated work;
-3. include the public license and notices;
-4. link the internal owner issue in the commit trailer when appropriate: `refs owner/repo#N`;
-5. verify visibility, default branch, public URL, and release metadata;
-6. never copy private issue bodies/comments into the public repository.
-
-If the public target is different from the approved dry run, stop and re-approve.
+If the target differs from the approved dry run, stop and re-approve.
 
 Status after: `PUBLISHED`.
 
-## Step 11 — Verify the public boundary
+## Step 11: Verify public boundary
 
-Test as an external user from a fresh directory:
+Test as an unauthenticated external user in a fresh temp directory:
 
 ```bash
 workdir=$(mktemp -d)
@@ -314,21 +217,13 @@ git clone --depth 1 https://github.com/OWNER/REPO.git "$workdir/repo"
 cd "$workdir/repo"
 ```
 
-Run the documented public command:
+Run documented discovery, install, CLI `--help` or smoke, example/test fixture, and unauthenticated public link checks. Rerun the secret and private-path scans on the fresh clone.
 
-- skill/plugin discovery;
-- package install/import;
-- CLI `--help` or bounded smoke;
-- example/test fixture;
-- public read/link access without authentication.
+Status after: `VERIFIED` (only after all fresh-clone checks pass).
 
-Repeat the relevant secret/private-path scans on the fresh clone. `PUBLISHED` becomes `VERIFIED` only after this passes.
+## Step 12: Record evidence and maintenance
 
-Status after: `VERIFIED`.
-
-## Step 12 — Record evidence and maintenance
-
-Write a release evidence card in the internal owner issue:
+Post the release evidence card in the internal owner issue:
 
 ```text
 release_status: MAINTAINED
@@ -344,10 +239,10 @@ maintenance_owner: ...
 next_review: YYYY-MM-DD
 ```
 
-After every release or blocked decision, add the new failure mode or rule to this skill or its references.
+Record any new failure mode or rule in this skill or its references.
 
 Status after: `MAINTAINED`.
 
 ## Final response
 
-Report only verified facts: `release_status`, `public_url` (or planned target), `security_checks`, and `fresh_clone_result` (`PASS | NOT RUN | FAILED`) from the step 12 card, plus prepared artifact, public action (`published | not published`), allowed/blocked counts and reasons, internal owner issue reference, and next gate (one concrete action).
+Report verified facts only: fields from the Step 12 card (`release_status`, `public_url` or planned target, `security_checks`, `fresh_clone_result` as `PASS | NOT RUN | FAILED`), prepared artifact, public action (`published | not published`), allowed and blocked counts with reasons, internal owner issue reference, and one concrete next gate.

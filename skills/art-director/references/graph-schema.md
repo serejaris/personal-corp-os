@@ -1,55 +1,48 @@
-# Art Director: Graph Schema And Rendering Contract
+# Art Director: Graph Schema and Rendering Contract
 
 Reference for Workflow steps 3 and 6 in [`SKILL.md`](../SKILL.md).
 
 ## Iteration Cluster Contract
 
-Every style-search HTML preview page starts with a direction graph that answers:
+Every HTML preview page starts with a direction graph showing where the visual direction started, each iteration's brief, shown options, selected option, what changed in the next brief, and what carried forward, dropped, or shipped as output.
 
-- Where did this visual direction come from?
-- What was the brief for each iteration?
-- Which options were shown for that iteration?
-- Which option was selected?
-- What changed in the next brief because of that selection?
-- What was carried forward, dropped, or turned into output?
+Start from `skills/art-director/assets/style-search-map-template.html` when the host repo has no renderer. If the host repo has a reusable renderer, record its path in the run log and use it. Typical reusable files:
 
-Use `skills/art-director/assets/style-search-map-template.html` as the starter preview page when the host repo has no renderer yet. If a reusable host-repo renderer exists, record its path in the run log and use it as the local reference. A typical reusable setup is:
+- proof page: `art-direction/<project>/vNN-dagre-full.html`
+- shared renderer and data shape: `art-direction/<project>/vNN-style-search-pages.js`
+- shared CSS: `art-direction/<project>/vNN-style-search-page.css`
+- graph runtime: pinned dagre (`@dagrejs/dagre@1.1.8`) when external CDN access is allowed
 
-- proof page: `art-direction/<project>/vNN-dagre-full.html`;
-- shared renderer/data shape: `art-direction/<project>/vNN-style-search-pages.js`;
-- shared visual style: `art-direction/<project>/vNN-style-search-page.css`;
-- graph runtime: a pinned dagre runtime, for example `@dagrejs/dagre@1.1.8`, when external network use is allowed by the host repo.
-
-Serve preview pages through a local server:
+Serve preview pages locally:
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Then open `http://127.0.0.1:8080/...`. If the preview page depends on a CDN and the network is blocked, report the blocker and keep the run in `blocked` or `needs-local-runtime` status. Store third-party library source only when the host repo policy explicitly allows vendored dependencies.
+Open `http://127.0.0.1:8080/...`. If the page depends on a CDN and the network is unavailable, stop and mark the run `blocked` or `needs-local-runtime`. Vendor third-party library source only when host repo policy allows it.
 
 ## Dagre Rendering Contract
 
-Recommended solution: dagre computes the graph layout; the page renders the direction graph as static HTML/SVG with a detail panel.
+Dagre computes node coordinates and edge routing. The page renders static HTML/SVG with a detail panel.
 
 Responsibilities:
 
-- dagre: node coordinates and edge routing for the direction graph;
-- page JavaScript: graph schema normalization, DOM/SVG rendering, click handlers and validation;
-- HTML/CSS: readable node cards, status colors, horizontal scroll and detail panel;
-- detail panel: shows the selected node's body text and image asset when available.
+- dagre: node coordinates and edge routing
+- page JavaScript: schema normalization, DOM/SVG rendering, click handlers, validation
+- HTML/CSS: readable node cards, status colors, horizontal scroll, detail panel
+- detail panel: single preview surface showing the clicked node's text and image asset
 
-Use manual SVG layout only as a fallback or baseline. Use Mermaid for docs and quick sketches only when dense style-search history is not required.
+Do not hand-code manual SVG layout when CDN is unavailable. Stop in `blocked` or `needs-local-runtime` status instead.
 
 Required graph semantics:
 
-- root idea node;
-- iteration cluster nodes;
-- option nodes for each iteration;
-- selected option connects to the next iteration cluster;
-- unselected options remain leaves;
-- production output nodes attach to the producing iteration cluster or selected option;
-- visible labels use the iteration id, for example `V8-C`, so later readers can map image cards back to the run log.
+- root idea node
+- iteration cluster nodes
+- option nodes attached to each cluster
+- selected option connected to the next iteration cluster
+- unselected options left as leaves
+- production output nodes attached to the producing cluster or selected option
+- visible node labels include the iteration id (for example `V8-C`) so readers can trace nodes back to the run log
 
 Cluster schema:
 
@@ -82,27 +75,20 @@ Cluster schema:
 
 Required cluster fields:
 
-- `id`
-- `title`
-- `brief`
-- `looked_at`
-- `options`
-- `selected`
-- `parent` when the cluster continues or forks a prior cluster
-- `carry_forward`
-- `drop`
+- `id`, `title`, `brief`, `looked_at`, `options`, `selected`, `carry_forward`, `drop`
+- `parent` when continuing or forking a prior cluster
 - `feedback` when reviewer feedback exists
 - `image` when a representative image exists
 - `next` unless the cluster is terminal
 
-Required option statuses:
+Canonical option statuses:
 
 - `selected`
 - `rejected`
 - `shown`
 - `output`
 
-Terminal status values:
+Terminal cluster statuses:
 
 - `selected-final`
 - `needs-feedback`

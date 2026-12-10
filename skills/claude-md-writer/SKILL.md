@@ -1,60 +1,45 @@
 ---
 name: claude-md-writer
-description: Use when creating or refactoring CLAUDE.md files - enforces best practices for size, structure, and content organization
+description: Use when creating or refactoring CLAUDE.md files to keep them concise, structured, and backed by modular .claude/rules/ files.
 ---
 
 # CLAUDE.md Writer
 
-Creates and refactors CLAUDE.md files following Anthropic best practices.
+Create and refactor `CLAUDE.md` files following Anthropic best practices.
 
-## Golden Principles
+## Rules
 
-| Principle | Why |
-|-----------|-----|
-| **CLAUDE.md < 200 lines** | Loads on EVERY request, costs tokens |
-| **Rules files < 500 lines each** | Official recommendation per file |
-| **Critical instructions FIRST** | Top = highest priority |
-| **Modular rules files → `.claude/rules/`** | Conditional loading, organized |
-| **Use `paths:` frontmatter** | Load rules files only for matching files |
-| **No linting instructions** | Use ESLint/Prettier/Biome instead |
-| **Pointers over copies** | Files change, references stay valid |
+- **Size scale:** target `< 200` lines for `CLAUDE.md` (loads on every request). Split task-specific content into `.claude/rules/` once `CLAUDE.md` exceeds `300` lines. Keep each `.claude/rules/*.md` file `< 500` lines and scope it with `paths:` frontmatter.
+- **Priority order:** place critical build or data constraints at the top of `CLAUDE.md`.
+- **Database split:** keep a short 3-line DB table summary in `CLAUDE.md` and put detailed SQL queries, full schema, and migrations in `.claude/rules/database.md`.
+- **No linting rules in docs:** enforce formatting and style in ESLint, Prettier, or Biome configs.
+- **Pointers over copies:** use `@file` imports (relative `@docs/file.md` or home `@~/path/file.md`, max depth 5 hops) instead of pasting code or long docs.
+- **Positive rules:** state the target action ("Use Y instead of X") rather than bare prohibitions.
 
 ## Memory Hierarchy
 
-Claude Code loads memory in this order (higher = higher priority):
+Loaded from highest (1) to lowest (5) priority (inspect with `/memory`):
 
 | Priority | Type | Location |
-|----------|------|----------|
-| Highest | Enterprise | `/Library/Application Support/ClaudeCode/CLAUDE.md` |
-| ↓ | Project | `./CLAUDE.md` or `./.claude/CLAUDE.md` |
-| ↓ | Rules | `./.claude/rules/*.md` (conditional) |
-| ↓ | User | `~/.claude/CLAUDE.md` |
-| Lowest | Local | `./CLAUDE.local.md` (gitignored) |
+|---|---|---|
+| 1 | Enterprise | `/Library/Application Support/ClaudeCode/CLAUDE.md` |
+| 2 | Project | `./CLAUDE.md` or `./.claude/CLAUDE.md` |
+| 3 | Rules | `./.claude/rules/*.md` (conditional via `paths:`) |
+| 4 | User | `~/.claude/CLAUDE.md` |
+| 5 | Local | `./CLAUDE.local.md` (gitignored personal settings) |
 
-Use `/memory` command to see currently loaded files.
+## What Goes Where
 
-## 3-Tier Documentation System
-
-Pattern for large projects:
-
-| Tier | Location | Loads | Target |
-|------|----------|-------|--------|
-| **1. CLAUDE.md** | `CLAUDE.md` | Always | < 200 lines |
-| **2. Component** | `.claude/rules/{component}/` | When working in component | < 500 lines |
-| **3. Feature** | Co-located with code | When working on feature | As needed |
-
-Example structure:
-```
-.claude/
-├── CLAUDE.md                 # Tier 1: always loaded
-└── rules/
-    ├── database.md           # Tier 2: SQL, migrations
-    ├── api.md                # Tier 2: API patterns
-    └── frontend/             # Tier 2: subdirectory
-        ├── components.md     # paths: src/**/*.tsx
-        ├── layout.md         # paths: src/pages/**/*.tsx
-        └── tokens.md         # paths: **/*.tsx
-```
+| Content | Location |
+|---|---|
+| Project summary, critical constraints (top), quick-start commands | `CLAUDE.md` |
+| Architecture table, one-line key patterns, tech stack | `CLAUDE.md` |
+| Database table summary (3 lines max) | `CLAUDE.md` |
+| Detailed SQL queries, full schema, migrations | `.claude/rules/database.md` |
+| Deployment, API conventions, Git workflow, integrations | `.claude/rules/{domain}.md` |
+| Feature-specific docs | Co-located with feature code |
+| Personal preferences (verbosity, test cadence, worktree path) | `CLAUDE.local.md` (gitignored) |
+| Code formatting and lint rules | `.eslintrc` / `biome.json` |
 
 ## Structure Template
 
@@ -72,33 +57,32 @@ One-line description.
 ## Architecture
 
 | Path | Purpose |
-|------|---------|
+|---|---|
 | `lib/` | Core logic |
 | `app/api/` | API routes |
 
 ## Key Patterns
 
-**Pattern Name**: One-line explanation.
+- **Pattern Name:** one-line explanation.
 
-## Database (if applicable)
+## Database (if applicable, 3 lines max)
 
 | Table | Key Fields |
-|-------|------------|
+|---|---|
+| `users` | `id`, `email`, `role` |
 
 ## Modular Docs
 
-See `.claude/rules/` for:
-- `database.md` - queries, schema
-- `deploy.md` - deployment
+See `.claude/rules/` for `database.md` (queries, full schema) and `deploy.md`.
 
 ## Tech Stack
 
-One line: Next.js 15, PostgreSQL, TypeScript
+Next.js 15, PostgreSQL, TypeScript
 ```
 
-## Conditional Rules Files (Path-Specific)
+## Path-Specific Rules (`paths:`)
 
-Use YAML frontmatter for file-type-specific rules files:
+Quote glob patterns for YAML safety so rules load only for matching files:
 
 ```markdown
 ---
@@ -107,99 +91,29 @@ paths: "src/api/**/*.ts"
 
 # API Rules
 
-- All endpoints must validate input
-- Use standard error format
+- Validate every endpoint input.
+- Return the standard error envelope.
 ```
-
-### Glob Patterns
 
 | Pattern | Matches |
-|---------|---------|
-| `**/*.ts` | All .ts files anywhere |
-| `src/**/*` | All files under src/ |
+|---|---|
+| `**/*.ts` | All `.ts` files anywhere |
+| `src/**/*` | All files under `src/` |
 | `*.md` | Markdown in project root |
-| `src/components/*.tsx` | Components in specific dir |
-
-### Combining Patterns
-
-```yaml
-# Multiple extensions
-paths: "src/**/*.{ts,tsx}"
-
-# Multiple directories
-paths: "{src,lib}/**/*.ts, tests/**/*.test.ts"
-```
-
-**Note:** Wrap patterns in quotes for YAML safety.
-
-Rules files with `paths:` only load when working with matching files → saves tokens.
+| `src/components/*.tsx` | Components in one folder |
+| `src/**/*.{ts,tsx}` | Multiple extensions |
+| `{src,lib}/**/*.ts, tests/**/*.test.ts` | Multiple directories |
 
 ## Workflow: New Project
 
-1. Run `/init` for base CLAUDE.md
-2. Review and trim generated content
-3. Identify critical instructions — what breaks if ignored?
-4. Create `.claude/rules/` for domain-specific docs
-5. Keep CLAUDE.md < 100 lines
+1. Run `/init` to generate a baseline `CLAUDE.md`.
+2. Trim filler and move critical constraints to the top.
+3. Put domain details (SQL queries, deployment, API specs) in `.claude/rules/`.
+4. Keep `CLAUDE.md` under `200` lines.
 
 ## Workflow: Refactor Existing
 
-1. **Count lines** — if > 300, must split
-2. **Find task-specific content** — SQL, debugging, deploy → extract
-3. **Create `.claude/rules/`**:
-   - `database.md` - queries, schema, connection
-   - `deploy.md` - deployment process
-   - `messaging.md` - integrations (Telegram, etc.)
-4. **Use `@file` references** — don't duplicate
-5. **Keep in CLAUDE.md** — only what applies to EVERY task
-
-## What Goes Where
-
-| Content | Location |
-|---------|----------|
-| Project description | CLAUDE.md |
-| Critical constraints | CLAUDE.md (top!) |
-| Quick start (3 commands) | CLAUDE.md |
-| Architecture overview | CLAUDE.md |
-| Key patterns (1-liners) | CLAUDE.md |
-| SQL queries/schema | `.claude/rules/database.md` |
-| Deployment steps | `.claude/rules/deploy.md` |
-| API documentation | `.claude/rules/api.md` |
-| Git workflow | `.claude/rules/git.md` |
-| Personal preferences | `CLAUDE.local.md` (gitignored) |
-| Code style instructions | `.eslintrc` / `biome.json` (NOT docs) |
-
-## Import Syntax
-
-Reference files instead of duplicating:
-
-```markdown
-@README.md
-@docs/architecture.md
-@~/.claude/snippets/common.md
-```
-
-- Relative: `@docs/file.md`
-- Absolute: `@~/path/file.md`
-- Max depth: 5 hops
-
-## CLAUDE.local.md
-
-Personal project settings (auto-gitignored):
-
-```markdown
-# My Local Settings
-
-- Prefer verbose output
-- Run tests after every change
-- My worktree location: .trees/
-```
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| 500+ lines | Split into `.claude/rules/` |
-| "Run prettier" instructions | Use tool config files |
-| Code in CLAUDE.md | Use `@file` references |
-| Negative instructions only | Add alternatives: "Don't X; use Y instead" |
+1. Count lines. Above `300` lines, split toward the `< 200` line target.
+2. Extract task-specific sections into `.claude/rules/` (`database.md`, `deploy.md`, `api.md`, `messaging.md`).
+3. Replace copied docs and code snippets with `@file` imports.
+4. Keep only cross-cutting facts and a 3-line DB table summary in `CLAUDE.md`.

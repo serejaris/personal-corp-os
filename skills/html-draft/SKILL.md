@@ -4,70 +4,37 @@ description: Standalone HTML diagrams in flat engineering blueprint style using 
 disable-model-invocation: true
 ---
 
-# html-draft — Flat Engineering Blueprint Diagrams
+# html-draft
 
-Generate one HTML page that renders a technical diagram in a strict flat-blueprint aesthetic — the look of a printed engineering specification sheet, not a marketing landing.
+Generate a standalone HTML page rendering a technical diagram (architecture diagram, system flow, spec sheet, or component map) in flat engineering blueprint style for slides, reports, or exports.
 
-**Stack:** Tailwind v4 via `@tailwindcss/browser` CDN for layout + utilities, D3 v7 via jsDelivr CDN for SVG-based diagrams (nodes, connectors, layouts, animations).
+Out of scope: inline markdown diagrams (use Mermaid), single-column editorial reading pages, and multi-section interactive explainers with pill navigation.
 
-**Use this when** the user wants an architecture diagram, system flow, technical spec sheet, or component map as a standalone HTML artifact (suitable for slides, reports, exports).
+## Visual Rules
 
-**Don't use this for:**
-- Inline schemas inside markdown documents — use a mermaid renderer instead
-- Newspaper / reading-first single-column pages with monospace ink-on-cream feel
-- Multi-section interactive explainers with pill navigation
+- **Flat, outlined, monochrome:** white content blocks on light-gray background, 1px or 2px solid borders, black accent plus at most one semantic accent color (for example red for errors). No drop shadows, gradients, blur, glassmorphism, rounded buttons, or Tailwind component libraries.
+- **Design tokens:** declare tokens once in the template's `<style type="text/tailwindcss">` `@theme` block (`bg-c-canvas`, `border-c-border`, `border-c-border-strong`, `text-c-text-sub`, `font-ui`, `font-mono`). Avoid scattered custom CSS except rules Tailwind cannot express (such as SVG markers).
+- **Typography:** sans-serif (`font-ui`) for headings and labels, monospace (`font-mono`) for data, paths, code, IDs, and versions. Keep the two roles strictly separated.
+- **Layout:** wrap the diagram in a bordered canvas container with `p-8` or wider padding, a header (title plus uppercase subtitle over a 1px bottom border), and strict `grid` or `flex` alignment.
+- **Connectors:** 1px solid straight or orthogonal lines for structural links, dashed lines for logical dependencies. Use Tailwind `border-t`/`border-l` for orthogonal CSS connectors and D3 SVG for non-orthogonal arrows.
+- **Icons and badges:** stroke-only SVG icons without fills, outlined or solid black/gray badges in small uppercase mono text.
 
-## Design philosophy
+## Hard Requirements
 
-Precise. Objective. High data-ink ratio (Tufte). Every pixel earns its place; nothing decorative. The stack is modern (Tailwind + D3) but the output looks like a printed engineering doc.
+1. Pin Tailwind v4 via `https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4` and D3 v7 via `https://cdn.jsdelivr.net/npm/d3@7`. Load no external fonts.
+2. Declare tokens once in `@theme` and keep first paint layout stable before D3 mounts.
+3. **Final render step only:** once incomplete-input questions below are resolved, return only the complete raw HTML document (`<!DOCTYPE html>` through `</html>`) with no markdown fence or surrounding prose.
 
-## Visual rules
+## When Input Is Incomplete
 
-### Flat, outlined, monochrome
+Resolve these before entering the final HTML render step:
 
-- **No** drop shadows, gradients, glassmorphism, blur, rounded buttons
-- 1px or 2px solid borders define structure
-- White content blocks on a light-gray page background
-- Accent: black, or a single semantic color (red for error, etc.) used sparingly
-- Do **not** import a Tailwind component library — pure utility classes only
+- **No content:** ask for diagram type (architecture, flow, spec sheet, or component map) and items to render.
+- **Vague subject:** propose a node list and wait for confirmation.
+- **Other library requested** (Mermaid, Recharts, Chart.js): decline and explain this skill outputs Tailwind v4 plus D3 v7 only (recommend a Mermaid renderer for Mermaid).
+- **Interactivity requested** (tooltips, drag, zoom): confirm explicitly because static print style is default.
 
-### Design tokens (declared once via `@theme`)
-
-Declared once in the `@theme` block of the [Output template](#output-template) below. Tokens become Tailwind utilities automatically: `bg-c-canvas`, `border-c-border`, `border-c-border-strong`, `text-c-text-sub`, `font-ui`, `font-mono`.
-
-### Typography
-
-- Headings, labels: sans-serif (`font-ui`)
-- Data, paths, code, IDs, version strings: `font-mono`
-
-### Layout
-
-- Whole diagram lives in a `.diagram-canvas` — bordered box with generous padding (`p-8` or more)
-- Header: title + UPPERCASE subtitle, separated from body by a 1px bottom border
-- Strict alignment via `grid` / `flex` utilities; no eyeballing
-
-### Connectors
-
-- Thin straight or orthogonal lines (1px solid)
-- Dashed lines for abstract / logical relationships, never structural ones
-- D3-rendered SVG for non-orthogonal arrows; Tailwind `border-t` / `border-l` for orthogonal CSS connectors
-
-### Icons & badges
-
-- Icons: simple stroke SVG (no fills, no detail) drawn via D3 or inline `<svg>`
-- Badges: outlined or solid black/gray block, small uppercase mono text
-
-## Hard requirements
-
-1. **Tailwind v4 via browser CDN** — version-pinned `https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4`
-2. **D3 v7 via jsDelivr CDN** — version-pinned `https://cdn.jsdelivr.net/npm/d3@7`
-3. **Return only** the HTML — no markdown wrapper, no commentary outside the file
-4. **Complete document** — `<!DOCTYPE html>` through `</html>`
-5. **Design tokens** declared in a single `<style type="text/tailwindcss">` `@theme` block — no scattered custom CSS
-6. **Custom CSS minimal** — only what Tailwind utilities cannot express (e.g. SVG marker definitions, complex pseudo-elements)
-7. **No external fonts** (no Google Fonts, no Adobe Fonts) — only Tailwind + D3 CDNs
-
-## Output template
+## Output Template
 
 ```html
 <!DOCTYPE html>
@@ -79,13 +46,13 @@ Declared once in the `@theme` block of the [Output template](#output-template) b
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style type="text/tailwindcss">
       @theme {
-        --color-c-bg: #f8fafc;          /* page background — slate-50 */
+        --color-c-bg: #f8fafc;          /* page background, slate-50 */
         --color-c-canvas: #ffffff;      /* diagram canvas */
         --color-c-border: #cbd5e1;      /* slate-300 */
         --color-c-border-strong: #94a3b8; /* slate-400 */
         --color-c-text-main: #0f172a;   /* slate-900 */
         --color-c-text-sub: #64748b;    /* slate-500 */
-        --color-c-accent: #b91c1c;      /* red-700 — semantic only */
+        --color-c-accent: #b91c1c;      /* red-700, semantic only */
         --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
         --font-mono: 'SF Mono', Monaco, Consolas, monospace;
       }
@@ -116,15 +83,15 @@ Declared once in the `@theme` block of the [Output template](#output-template) b
 
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script>
-      // D3 diagram rendering — see references/d3-patterns.md
+      // D3 diagram rendering: see references/d3-patterns.md
     </script>
   </body>
 </html>
 ```
 
-## Reusable component snippets
+## Component Snippets
 
-### Node / box
+Node box:
 
 ```html
 <div class="bg-c-canvas border border-c-border p-3">
@@ -133,30 +100,28 @@ Declared once in the `@theme` block of the [Output template](#output-template) b
 </div>
 ```
 
-### Badge
+Badges:
 
 ```html
 <span class="inline-block font-mono text-[10px] uppercase px-1.5 py-0.5 border border-c-text-main">
   ACTIVE
 </span>
-
 <span class="inline-block font-mono text-[10px] uppercase px-1.5 py-0.5 bg-c-text-main text-c-canvas">
   SCHEDULED
 </span>
-
 <span class="inline-block font-mono text-[10px] uppercase px-1.5 py-0.5 bg-c-accent text-c-canvas">
   OVERDUE
 </span>
 ```
 
-### Connector (orthogonal, CSS)
+Orthogonal CSS connectors:
 
 ```html
 <div class="border-t border-c-border"></div>
 <div class="border-t border-dashed border-c-border"></div>
 ```
 
-### Spec grid cell
+Spec grid cell:
 
 ```html
 <div class="p-4 border-r border-b border-c-border last:border-r-0">
@@ -165,30 +130,13 @@ Declared once in the `@theme` block of the [Output template](#output-template) b
 </div>
 ```
 
-## D3 patterns
+## Composition and D3
 
-Use D3 when geometry is non-orthogonal, computed, or large enough that hand-placing nodes is unmaintainable. Read `references/d3-patterns.md` before writing D3 SVG code.
+Read [`references/d3-patterns.md`](references/d3-patterns.md) before writing D3 SVG code. Use named variables in D3 scripts.
 
-## Composition guide
+- **Architecture diagram:** services as D3 rect nodes, solid SVG arrow links for data flow, dashed links for dependencies.
+- **System flow:** left-to-right or top-to-bottom stages, outlined D3 polygon diamonds for decisions, Tailwind grids for supporting sections.
+- **Spec sheet:** Tailwind grid of labeled cells with sans label, mono value, and top-right status badge.
+- **Component map:** nested Tailwind boxes for top levels, D3 hierarchy for deep trees, badges on nodes.
 
-- **Architecture diagram:** services as D3 rect nodes, data flow as solid SVG lines with arrow markers, dependencies as dashed
-- **System flow:** linear stages left-to-right or top-to-bottom; decision points as outlined diamonds (D3 polygons); use Tailwind grid for non-flow sections of the same page
-- **Spec sheet:** Tailwind grid of labeled cells, each with a mono value and a sans-serif label; status badge top-right of each cell
-- **Component map:** nested boxes in HTML (Tailwind) for top level; D3 hierarchy for deep trees; badges on each node
-
-## Quality bar
-
-1. Mono and sans roles never bleed (don't put labels in mono or data in sans)
-2. D3 code is readable — named variables, no one-letter chaining beyond what's idiomatic
-3. The page renders correctly on first paint even before D3 mounts (no layout jump)
-
-## When input is incomplete
-
-- **No content** → ask for the diagram type (architecture / flow / spec sheet / component map) and the items to render
-- **Vague subject** → propose a node list and ask for confirmation before rendering
-- **User asks for a different library** (Mermaid inside, Recharts, Chart.js) → push back: this skill is Tailwind + D3 only; Mermaid is outside this skill (use a Mermaid renderer instead)
-- **User asks for interactivity** (tooltips, drag, zoom) → confirm explicitly; default is static print-style
-
-## Source
-
-Methodology adapted from QoderWork's `drafter-diagram` skill (flat-engineering-blueprint visual system), restacked on Tailwind v4 + D3 v7.
+Methodology adapted from QoderWork's `drafter-diagram` visual system, rebuilt on Tailwind v4 and D3 v7.

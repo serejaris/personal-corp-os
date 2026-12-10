@@ -5,30 +5,21 @@ description: Use when preparing for, running, or closing a live meeting with an 
 
 # Meeting Copilot
 
-Create and maintain a local HTML dashboard for a live meeting. The dashboard gives the user a second-screen view of context, questions, topic progress, decisions, risks, and follow-ups while the call is happening.
-
-This skill is designed for private workspaces.
+Create and update a local HTML dashboard in a private workspace for a live meeting. It shows context, live questions, topic progress, decisions, risks, and follow-ups on a second screen.
 
 ## Modes
 
-Use one of three modes:
-
 | Mode | When | Output |
-| --- | --- | --- |
-| CREATE | Before the meeting | A local dashboard app with prepared context and questions |
-| UPDATE | During the meeting | Updated questions, topics, decisions, risks, and follow-ups from transcript deltas |
-| CLOSE | After the meeting | Final summary, action items, CRM or notes updates, and optional sanitized export |
+|---|---|---|
+| CREATE | Before the meeting | Local dashboard app with context and prepared questions |
+| UPDATE | During the meeting | Live tabs updated from transcript deltas |
+| CLOSE | After the meeting | Summary, action items, system-of-record updates, optional sanitized export |
 
 ## CREATE
 
-Inputs:
-- meeting title or contact name
-- meeting type, for example discovery, sales, mentoring, support, hiring, partnership
-- date
-- available context files, if any
-- output directory
+Inputs: meeting title or contact, meeting type (discovery, sales, mentoring, support, hiring, partnership), date, context files (if any), and output directory.
 
-Create this structure:
+Create this layout:
 
 ```text
 YYYY-MM-DD-meeting-copilot/
@@ -48,29 +39,26 @@ YYYY-MM-DD-meeting-copilot/
     diff.py
 ```
 
-Create `state/diff.py` using the suffix-diffing script in UPDATE below.
+Write `state/diff.py` from the script in UPDATE below.
 
 Dashboard tabs:
-- `briefing.js`: meeting goal, known context, participants, constraints
-- `questions.js`: grouped live questions
-- `topics.js`: planned and discussed topics
-- `decisions.js`: decisions, risks, blockers, open loops
-- `followups.js`: action items, owners, due dates, next message draft
 
-If the app uses ES modules, serve it over HTTP:
+- `briefing.js`: goal, known context, participants, constraints
+- `questions.js`: grouped live questions
+- `topics.js`: topic map (`planned`, `discussed`, `blocked`, `decided`)
+- `decisions.js`: decisions, risks, blockers, open loops
+- `followups.js`: action items, owners, due dates, follow-up draft
+
+If using ES modules, serve over HTTP and open `http://127.0.0.1:8080`:
 
 ```bash
 cd YYYY-MM-DD-meeting-copilot/app
 python3 -m http.server 8080
 ```
 
-Then open `http://127.0.0.1:8080`.
-
 ## UPDATE
 
-Input is usually a full transcript copied from a transcription tool. Treat it as sensitive.
-
-Use suffix diffing so the agent processes only the delta:
+Incoming input is usually a full transcript. Treat it as sensitive and process only the suffix delta via `state/diff.py`:
 
 ```python
 #!/usr/bin/env python3
@@ -92,22 +80,18 @@ else:
     sys.stdout.write(new)
 ```
 
-Recommended update flow:
+Update loop:
 
 1. Save incoming transcript to `state/transcript-new.txt`.
 2. Run `python3 state/diff.py < state/transcript-new.txt > state/delta.txt`.
 3. Read `state/delta.txt`.
-4. Update only live tabs: `questions.js`, `topics.js`, `decisions.js`, `followups.js` (update long-term profile or history files only when the user asks).
+4. Update only live tabs (`questions.js`, `topics.js`, `decisions.js`, `followups.js`) to keep refresh latency low. Update long-term profile or history files only when requested.
 5. Move `state/transcript-new.txt` to `state/transcript.txt`.
-6. Tell the user what changed and ask them to refresh the dashboard.
-
-Keep the live loop fast.
+6. Report what changed and prompt the user to refresh.
 
 ## Question Design
 
-Group questions by topic.
-
-Use 3 to 6 groups, with 3 to 6 questions per group:
+Organize 3-6 topic groups with 3-6 questions per group (for example check-in and goal, business context, budget/timeline/constraints, decision criteria, risks and blockers, next steps). Highlight critical questions on money, deadlines, authority, legal limits, and irreversible choices.
 
 ```js
 function questionGroup(title, items) {
@@ -116,40 +100,25 @@ function questionGroup(title, items) {
 }
 ```
 
-Good groups:
-- Check-in and goal
-- Business context
-- Budget, timeline, and constraints
-- Decision criteria
-- Risks and blockers
-- Next steps
-
-Mark critical questions clearly, especially around money, deadlines, authority, legal constraints, and irreversible decisions.
-
 ## Topic Map
 
-Track meeting flow as planned, discussed, skipped, or unresolved.
+Track every topic in one of four states matching the visual markers:
 
-Use a compact visual language:
-- filled marker: discussed
-- hollow marker: planned but not reached
-- warning marker: blocked or risky
-- check marker: decided
+- filled marker: `discussed`
+- hollow marker: `planned` (not yet reached)
+- warning marker: `blocked` (blocked or risky)
+- check marker: `decided`
 
-If using a graph, include only topics, projects, concepts, decisions, and risks.
+If rendering a graph, include only topics, projects, concepts, decisions, and risks.
 
 ## CLOSE
 
-At the end of the meeting:
-
-1. Process the final delta.
-2. Write a concise meeting summary.
+1. Process the final transcript delta.
+2. Write the meeting summary using the template below.
 3. Extract decisions, action items, owners, deadlines, and open questions.
-4. Update the user's chosen system of record, for example CRM, project issue, notes folder, or ticket.
-5. Create a follow-up message draft.
-6. If requested, create a sanitized export (see Privacy Rules).
-
-Close output template:
+4. Update the user's system of record (CRM, issue tracker, notes folder, or ticket).
+5. Draft the follow-up message.
+6. Produce a sanitized export if requested (see Privacy Rules).
 
 ```markdown
 # Meeting Summary
@@ -161,7 +130,7 @@ Close output template:
 ## Action Items
 
 | Item | Owner | Due | Status |
-| --- | --- | --- | --- |
+|---|---|---|---|
 
 ## Open Questions
 
@@ -170,24 +139,10 @@ Close output template:
 
 ## Privacy Rules
 
-Never put these in a sanitized export:
-- raw transcript
-- private names, emails, handles, phone numbers
-- company secrets, pricing, revenue, pipeline data
-- private repository paths or URLs
-- authentication tokens, meeting links, calendar links
-- internal prompts, model names, or routing rules that expose private operations
+Strip from any sanitized export: raw transcripts, personal names/emails/handles/phones, pricing/revenue/pipeline secrets, private repo paths or URLs, auth tokens, meeting or calendar links, and private prompts or routing rules.
 
-For sanitized exports, use placeholders:
-- `Participant A`
-- `Company X`
-- `~/workspace/crm`
-- `https://example.com/private-doc`
+Use placeholders instead: `Participant A`, `Company X`, `~/workspace/crm`, `https://example.com/private-doc`.
 
 ## Quality Bar
 
-Before calling the work done:
-- dashboard opens locally
-- tabs render without console-breaking syntax errors
-- close summary has decisions and action items separated
-- sanitized export is clearly marked as sanitized
+Done when the dashboard opens locally, tabs render without console errors, close summary separates decisions from action items, and any sanitized export is labeled as sanitized.

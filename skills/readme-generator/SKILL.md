@@ -5,60 +5,39 @@ description: Use when creating or rewriting README.md for projects. Triggers on 
 
 # README Generator
 
-Generate README files.
+Write human-focused `README.md` documentation in order: `Analyze -> Research -> Write`.
 
-**Core principle:** README is for humans, not agents. Research → Analyze → Write.
+For faster, lower-cost execution, delegate via `Task` with `model: haiku`.
 
-**Model recommendation:** Use `Task` tool with `model: haiku` for README generation — faster and cheaper for documentation tasks.
+## Step 1: Analyze Project and Identify Type
 
-## When to Use
+Read `CLAUDE.md` or existing docs, package manifests (`package.json`, `pyproject.toml`, `Cargo.toml`), main entry points, and test files. Match the project to one `{project_type}`:
 
-- Creating README for new project
-- Rewriting outdated README
-- User asks "write/create/update README"
+| Type | Key Sections |
+|---|---|
+| CLI Tool | Usage examples, Options table, Installation |
+| Library/SDK | API overview, Quick start, Examples |
+| Web App | Features, Quick start, Architecture diagram |
+| Full-stack | Architecture, Quick start for both parts, Tech stack |
+| AI/ML | Model info, GPU/system requirements, Examples |
 
-## Step 1: Research
+Done when purpose, runtime, dependencies, entry points, features, and `{project_type}` are identified.
 
-**Always search first** for current README best practices:
+## Step 2: Research
 
-```
+Search for current README conventions matching `{project_type}`:
+
+```text
 mcp__exa__web_search_exa: "best practices README.md {year} {project_type}"
 ```
 
-If Exa is unavailable, skip this step and note it in one line.
+If Exa is unavailable, skip this step and note it in one line. Done when findings are gathered or Exa unavailability is noted.
 
-Look for:
-- Current trends in README structure
-- Examples from similar projects
-- What sections are essential vs optional
+## Step 3: Write README
 
-Done when you have the current README best-practice findings (or noted Exa is unavailable).
+Include every Essential section plus applicable Optional sections.
 
-## Step 2: Analyze Project
-
-Read these files to understand the project:
-- `CLAUDE.md` or existing docs
-- `package.json` / `pyproject.toml` / `Cargo.toml`
-- Main entry points
-- Test files (understand features)
-
-Done when you know the project's purpose, runtime/dependencies, entry points, and features.
-
-## Step 3: Identify Project Type
-
-| Type | Key Sections |
-|------|--------------|
-| **CLI Tool** | Usage examples, Options table, Installation |
-| **Library/SDK** | API overview, Quick start, Examples |
-| **Web App** | Features, Quick start, Architecture diagram |
-| **Full-stack** | Architecture, Quick start both parts, Tech stack |
-| **AI/ML** | Model info, Requirements (GPU), Examples |
-
-Done when the project is matched to a row in the table above.
-
-## Step 4: README Structure
-
-**Essential (all projects):**
+Essential (all projects):
 
 ```markdown
 # Project Name
@@ -68,82 +47,53 @@ Done when the project is matched to a row in the table above.
 Brief description (2-3 sentences max).
 
 ## Features
-- Bullet points of capabilities
-- Focus on VALUE not implementation
+- Capability bullets focused on user value
 
 ## Quick Start
-Minimal steps to get running (< 5 commands)
+Minimal runnable steps (< 5 commands)
 
 ## Requirements
 - Runtime versions
-- System requirements
-- Disk space if significant
+- System or disk requirements
 
 ## Usage
-Examples for common cases
-
-## Tech Stack (if non-trivial)
-Table format preferred
+Runnable examples for common cases
 
 ## License
 ```
 
-**Optional by project type:**
+Optional by project type:
 
 | Section | When to Include |
-|---------|-----------------|
+|---|---|
+| Tech Stack | Non-trivial projects, full-stack apps (table format) |
 | Screenshot or architecture diagram | Web apps, full-stack, complex systems |
-| Project Structure | Open source, contribution expected |
-| API Reference | Libraries, SDKs (or link to docs) |
-| Related Skills | If Claude Code skills exist |
-| CLI Options table | CLI tools |
+| Project Structure | Open source repos expecting contributions |
+| API Reference | Libraries, SDKs (or link to separate API docs) |
+| Related Skills | Projects shipping Claude Code skills (`Skill \| Trigger \| What it does` table) |
+| CLI Options | CLI tools (table format) |
 | Configuration | Apps with config files |
-| Known Limitations | If significant gotchas exist |
+| Known Limitations | Projects with material gotchas |
 
-Done when `README.md` includes every essential section plus all applicable optional sections.
+Done when `README.md` contains all Essential sections and all applicable Optional sections.
 
-## Step 5: Commit
+## Step 4: Commit
 
-Commit and push `README.md` only if requested.
+Commit and push `README.md` only when requested.
 
-Done when `README.md` is written and, if requested, committed.
+## Writing Rules
 
-## Writing Style
-
-- Start with value, not implementation
-- Use active voice
-- Keep sentences short
-- Include runnable examples
-- Write for scanning
-
-## Related Skills Section
-
-If project has Claude Code skills, add:
-
-```markdown
-## Related Skills
-
-| Skill | Trigger | What it does |
-|-------|---------|--------------|
-| `skill-name` | "trigger phrase" | Brief description |
-```
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| API docs dump | Link to separate file or remove |
-| No quick start | Add "clone → run" in < 5 commands |
-| Wall of text | Use bullets, tables, code blocks |
-| Missing requirements | Always list runtime + system reqs |
-| Generic description | Start with specific value prop |
+- Lead with user value instead of implementation details.
+- Write short active-voice sentences formatted for scanning (bullets, tables, runnable code blocks).
+- Link long API references instead of dumping them inline.
+- List runtime/system requirements and keep Quick Start under 5 commands.
 
 ## Example Structure (Full-stack App)
 
-```markdown
+````markdown
 # Project Name
 
-**Value proposition in one line.**
+**One-line value proposition.**
 
 Brief description.
 
@@ -152,34 +102,38 @@ Brief description.
 - Feature 2
 
 ## Quick Start
-\`\`\`bash
+```bash
 ./start.sh
-\`\`\`
+```
 
 ## Requirements
 - OS/hardware
 - Runtime versions
 
+## Usage
+Common workflows and commands.
+
 ## Tech Stack
 | Layer | Stack |
-|-------|-------|
+|---|---|
 
 ## Architecture
-\`\`\`mermaid
-flowchart...
-\`\`\`
+```mermaid
+flowchart LR
+```
 
 ## Project Structure
-\`\`\`
+```text
 project/
 ├── ...
-\`\`\`
+```
 
 ## Related Skills
-| Skill | Trigger | Description |
+| Skill | Trigger | What it does |
+|---|---|---|
 
 ## Development
-How to test, build
+How to test and build.
 
 ## License
-```
+````

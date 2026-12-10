@@ -1,8 +1,8 @@
-# D3 patterns for `html-draft`
+# D3 Patterns for `html-draft`
 
-Use D3 when geometry is non-orthogonal, computed, or large enough that hand-placing nodes is unmaintainable.
+Use D3 when geometry is non-orthogonal, computed, or too large to place by hand.
 
-## Pattern 1 — explicit nodes + links (architecture diagrams)
+## Pattern 1: Explicit Nodes and Links (Architecture)
 
 ```javascript
 const svg = d3.select('#d3-diagram');
@@ -43,20 +43,19 @@ g.append('text').attr('x', 50).attr('y', 22)
   .attr('font-family', 'system-ui').text(d => d.label);
 ```
 
-## Pattern 2 — tree layout (hierarchical structures)
+## Pattern 2: Tree Layout (Hierarchies)
 
-`d3.hierarchy()` + `d3.tree()` for parent/child trees (component maps, org charts). Render with the same flat node style; never use the default rounded D3 examples.
+Use `d3.hierarchy()` with `d3.tree()` for parent/child component maps and org charts. Keep flat rectangular node styling instead of rounded defaults.
 
-## Pattern 3 — DAG / flow
+## Pattern 3: DAG / Flow
 
-`d3-dag` (optional) or manual topological layout. For < 15 nodes, hand-place coordinates — it's faster and tighter than a layout algorithm.
+Use `d3-dag` (optional) or manual topological placement. Below 15 nodes, hand-place coordinates for tighter alignment.
 
-## Pattern 4 — sankey / flow volumes
+## Pattern 4: Sankey Volumes
 
-`d3-sankey` plugin (`https://cdn.jsdelivr.net/npm/d3-sankey@0.12`) when volumes matter. Ribbons grayscale.
+Use `d3-sankey` (`https://cdn.jsdelivr.net/npm/d3-sankey@0.12`) in grayscale when flow volumes matter.
 
-## What D3 must not do here
+## Restrictions
 
-- No force-directed simulations bouncing around — diagrams are static engineering docs
-- No smooth zoom/pan unless the user asks — extra interactivity adds noise
-- No tooltips / hover popups unless the user asks
+- No force-directed simulations (diagrams are static engineering specs).
+- No zoom, pan, tooltips, or hover popups unless the user explicitly requested interactivity.

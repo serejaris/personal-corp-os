@@ -3,24 +3,24 @@ name: claude-sessions-sync
 description: Sync Claude Code session records between two Anthropic accounts in the Claude desktop app on macOS. Use when switching accounts (for example when one hits usage limits) and old sessions disappear from the picker, or to mirror records before/after a switch.
 ---
 
-# Claude sessions sync (between desktop-app accounts)
+# Claude Sessions Sync
 
-How it works (verified 2026-10-01…07, Claude Code 2.1.286, macOS):
+Verified 2026-10-01 to 2026-10-07 on Claude Code 2.1.286 (macOS).
 
-- Session records live in `~/Library/Application Support/Claude/claude-code-sessions/<accountUuid>/<orgUuid>/local_*.json`. The second path level is the **organization** UUID; the app lists only the current account+org pair, which is why switching accounts hides the other side's sessions.
-- Transcripts live in `~/.claude/projects/` and are shared across all accounts; leave them untouched. A record points at its transcript through the `cliSessionId` field.
-- The active org folder is the one holding the freshest record (mtime).
-- Account switches may leave empty race folders `<old-account>/<new-org>` — ignore them.
+## Storage
+
+- Session records: `~/Library/Application Support/Claude/claude-code-sessions/<accountUuid>/<orgUuid>/local_*.json`. The picker lists only the active account and org pair, hiding other accounts.
+- Transcripts: `~/.claude/projects/` (shared across accounts, linked by `cliSessionId`, leave untouched).
+- Ignore empty race folders (`<old-account>/<new-org>`) created during account switches.
 
 ## Procedure
 
-1. The app must be fully closed: `pgrep -f "/Applications/Claude.app/Contents/MacOS"` is empty; otherwise `osascript -e 'quit app "Claude"'` and wait. Copying while the app is alive can be rolled back by its in-memory list cache (`LSS-cached-sessions`) and record rewrites.
-2. Identify both working folders: under each account UUID take the subfolder with the most `local_*.json` records (or the freshest one).
-3. Run the script below for a bidirectional newest-wins sync of `local_*.json`, `archived-sessions.idx`, and `deleted_*` markers. A one-way copy leaves drift: records of sessions you continued on one side go stale on the other, and missing `deleted_*` markers let records of deleted sessions reappear in the picker.
-4. Sync only `local_*.json`, `archived-sessions.idx`, and `deleted_*`; leave transcripts, `scheduled-tasks.json`, and `backlog/` as they are (each account+org pair keeps its own).
-5. Reopen the app, switch to the target account, and verify the record count in the picker.
+1. Close Claude desktop fully: verify `pgrep -f "/Applications/Claude.app/Contents/MacOS"` returns nothing, or run `osascript -e 'quit app "Claude"'` and wait (a running app rolls back copies from `LSS-cached-sessions`).
+2. Pick both active org folders: under each `<accountUuid>`, select the `<orgUuid>` subfolder containing the freshest `local_*.json` record by `mtime`.
+3. Set `FIRST` and `SECOND` in the script below and run it for bidirectional newest-wins sync of `local_*.json`, `archived-sessions.idx`, and `deleted_*` markers (one-way copies drift and resurrect deleted sessions). Leave transcripts, `scheduled-tasks.json`, and `backlog/` untouched.
+4. Reopen Claude, switch to the target account, and verify the picker count.
 
-## Script (edit FIRST/SECOND, app closed)
+## Sync Script
 
 ```python
 import os, json, shutil
@@ -59,9 +59,9 @@ for a, b in ((FIRST, SECOND), (SECOND, FIRST)):
 
 ## Gotchas
 
-- Claude Code cleans old transcripts (about a month back by default): such records return to the picker but open empty. There is nothing to restore from.
-- Rerun the sync on every switch.
-- Continuing a moved session sends its transcript to the current account (privacy note for personal-vs-work orgs).
-- There is no official cross-account migration (anthropics/claude-code#48511 closed as not planned); terminal `claude --resume <id>` sees all local sessions under any account.
+- Claude Code prunes old transcripts after roughly a month, so older synced records open empty.
+- Rerun after every account switch.
+- Continuing a moved session sends its transcript to the active account (relevant between personal and work orgs).
+- No official cross-account migration exists (`anthropics/claude-code#48511` closed as not planned). Terminal `claude --resume <id>` sees all local sessions across accounts.
 
-Background write-up: https://sereja.tech/blog/claude-code-sessions-between-accounts/
+Write-up: https://sereja.tech/blog/claude-code-sessions-between-accounts/
