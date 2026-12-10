@@ -64,6 +64,26 @@
   .card { background: var(--secondary, #f3f4f6); border-radius: var(--radius, 10px); }
   .card summary { list-style: none; cursor: pointer; padding: var(--sp-3); border-radius: var(--radius, 10px); }
   .card summary::-webkit-details-marker { display: none; }
+  .card summary:focus-visible { outline: 2px solid var(--ring, #2563eb); outline-offset: -2px; }
+
+  .redline-stack { display: grid; gap: 8px; }
+  .redline {
+    background: var(--secondary, #f3f4f6);
+    border-radius: var(--radius, 10px);
+    padding: var(--sp-3);
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .rl-text { font-size: var(--t-body); line-height: 1.55; color: var(--foreground, #111); }
+  .rl-text del.del-cut { color: var(--destructive, #dc2626); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .rl-text del.del-rep { color: var(--muted-foreground, #666); text-decoration: line-through; text-decoration-color: var(--destructive, #dc2626); text-decoration-thickness: 1.5px; }
+  .rl-text ins { color: var(--success, #16a34a); text-decoration: none; font-weight: 500; }
+  .rl-note { display: flex; flex-direction: column; gap: 4px; }
+  .rl-pass { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--t-meta); color: var(--muted-foreground, #666); }
+  .rl-rule { font-size: var(--t-body); font-weight: 600; color: var(--foreground, #111); line-height: var(--lh-tight); }
+  .rl-why { font-size: var(--t-meta); line-height: 1.44; color: var(--muted-foreground, #666); }
   .c-head { display: grid; grid-template-columns: 1fr auto 16px; gap: 10px; align-items: baseline; }
   .c-title { font-size: var(--t-body); font-weight: 600; line-height: var(--lh-tight); }
   .c-pass { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--t-meta); color: var(--muted-foreground, #666); white-space: nowrap; }
@@ -125,7 +145,7 @@
 
   @media (max-width: 580px) {
     .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
-    .multiples, .preview-grid { grid-template-columns: 1fr; }
+    .multiples, .preview-grid, .redline { grid-template-columns: 1fr; }
     .c-line { grid-template-columns: 1fr; gap: 2px; }
   }
 </style>
@@ -196,25 +216,29 @@
   </section>
 
   <section class="section">
-    <div class="sec-head">
-      <div class="sec-title">3. Разбор правок</div>
-      <button type="button" class="toggle-btn" id="all" aria-pressed="false">Раскрыть все</button>
-    </div>
-    <div class="card-stack">
-      <details class="card">
-        <summary>
-          <div class="c-head">
-            <span class="c-title">Заголовки-темы вместо факта</span>
-            <span class="c-pass">Проход 2 · Структура</span>
-            <span class="tog" aria-hidden="true"></span>
-          </div>
-          <div class="c-line"><span class="lbl">Было</span><span>Заголовок-загадка без информации</span></div>
-          <div class="c-line"><span class="lbl ok">Стало</span><span>Подзаголовок сразу сообщает факт</span></div>
-        </summary>
-        <div class="c-body">
-          <div class="c-line"><span class="lbl">Правило</span><span>Пробежав только подзаголовки, читатель уже получает смысл.</span></div>
+    <div class="sec-title">3. Правки редактора (оригинал и комментарий)</div>
+    <div class="redline-stack">
+      <div class="redline">
+        <div class="rl-text">
+          <del class="del-cut">Внутри: куда нажать · что внутри · что отключили · кому мимо</del><br>
+          <del class="del-rep">Читать полную версию</del> <ins>команды входа, скрин и ограничения</ins>
         </div>
-      </details>
+        <div class="rl-note">
+          <span class="rl-pass">Проходы 2, 4, 5, 7 · Редактура</span>
+          <span class="rl-rule">Убрали анонс-указку и кривое управление</span>
+          <span class="rl-why">Строка дублировала кнопку ката и сбивала несколько тем через точки. Конкретику перенесли прямо в кнопку.</span>
+        </div>
+      </div>
+      <div class="redline">
+        <div class="rl-text">
+          <del class="del-rep">что отключили</del> <ins>поиск, картинки и озвучка отключены</ins>
+        </div>
+        <div class="rl-note">
+          <span class="rl-pass">Проход 2 · Структура</span>
+          <span class="rl-rule">Факт вместо заголовка-загадки</span>
+          <span class="rl-why">Пробежав только подзаголовки, читатель уже получает смысл.</span>
+        </div>
+      </div>
     </div>
   </section>
 </div>
