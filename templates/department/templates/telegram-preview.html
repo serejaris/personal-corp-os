@@ -133,13 +133,13 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <div class="lede">{{LEDE_SUMMARY}}</div>
-    <div class="sub">{{SUBTITLE_STATUS}}</div>
+    <div class="lede">Короткий заголовок сводки: что показываем и какой статус</div>
+    <div class="sub">Канал @channel · превью отправлено в личку бота · линт 0</div>
     <ul class="nums">
-      <li><span class="n">{{LEAD_CHARS}}</span><span class="t">знаков в видимой части ленты</span></li>
-      <li><span class="n">{{MEDIA_COUNT}}</span><span class="t">медиа-вложений</span></li>
-      <li><span class="n">{{POLL_OPTIONS_COUNT}}</span><span class="t">вариантов в опросе</span></li>
-      <li><span class="n ok">{{LINT_ERRORS}}</span><span class="t">нарушений проверки</span></li>
+      <li><span class="n">380</span><span class="t">знаков в видимой части ленты</span></li>
+      <li><span class="n">2</span><span class="t">медиа-вложения</span></li>
+      <li><span class="n">5</span><span class="t">вариантов в опросе</span></li>
+      <li><span class="n ok">0</span><span class="t">нарушений проверки</span></li>
     </ul>
   </div>
 
@@ -147,27 +147,27 @@
     <div class="sec-title">1. Предпросмотр в Telegram</div>
     <div class="preview-grid">
       <div class="flat-card post">
-        <div class="kicker">Пост в {{CHANNEL_HANDLE}}</div>
-        <h1>{{POST_HEADLINE}}</h1>
-        <p>{{POST_LEAD_PARAGRAPH_1}}</p>
-        <p>{{POST_LEAD_PARAGRAPH_2}}</p>
+        <div class="kicker">Пост в @channel</div>
+        <h1>Одна простая мысль заголовка</h1>
+        <p>Первый абзац лида с главным фактом и ссылкой на первоисточник.</p>
+        <p>Второй абзац: следствие для читателя или главное ограничение.</p>
         <figure>
-          <figcaption>{{HERO_CAPTION}} <cite>{{HERO_SOURCE}}</cite></figcaption>
+          <figcaption>Подпись поясняет кадр и даёт контекст <cite>источник</cite></figcaption>
         </figure>
         <details>
-          <summary>{{DETAILS_SUMMARY}}</summary>
-          <h2>{{SECTION_FACT_HEADING}}</h2>
-          <p>{{SECTION_BODY}}</p>
+          <summary>что внутри: детали, скрины и ограничения</summary>
+          <h2>Информативный подзаголовок с фактом</h2>
+          <p>Основной текст раздела с конкретикой и таблицей без границ.</p>
         </details>
       </div>
       <div class="flat-card">
-        <div class="kicker">Опрос в {{CHAT_HANDLE}}</div>
-        <div class="p-q">{{POLL_QUESTION}}</div>
+        <div class="kicker">Опрос в @chat</div>
+        <div class="p-q">Короткий живой вопрос по теме поста?</div>
         <ul class="p-list">
-          <li><span class="p-num">1</span><span>{{POLL_OPTION_1}}</span></li>
-          <li><span class="p-num">2</span><span>{{POLL_OPTION_2}}</span></li>
-          <li><span class="p-num">3</span><span>{{POLL_OPTION_3}}</span></li>
-          <li><span class="p-num">4</span><span>{{POLL_OPTION_4}}</span></li>
+          <li><span class="p-num">1</span><span>Первый короткий вариант</span></li>
+          <li><span class="p-num">2</span><span>Второй вариант</span></li>
+          <li><span class="p-num">3</span><span>Третий вариант</span></li>
+          <li><span class="p-num">4</span><span>Четвёртый, с самоиронией</span></li>
         </ul>
         <div class="p-foot">Публичный · можно добавлять свои варианты</div>
       </div>
@@ -179,18 +179,18 @@
     <div class="multiples">
       <div class="cell">
         <div class="cell-head"><span class="cell-title">Вариант 1</span><span class="cell-state ok">Основной</span></div>
-        <div class="cell-row"><span class="cell-k">Угол</span><span class="cell-v">{{V1_ANGLE}}</span></div>
-        <div class="cell-row"><span class="cell-k">Медиа</span><span class="cell-v">{{V1_MEDIA}}</span></div>
+        <div class="cell-row"><span class="cell-k">Угол</span><span class="cell-v">Живой язык чата, одна мысль в ленте</span></div>
+        <div class="cell-row"><span class="cell-k">Медиа</span><span class="cell-v">Официальный ролик 12 с + скрины под катом</span></div>
       </div>
       <div class="cell">
         <div class="cell-head"><span class="cell-title">Вариант 2</span><span class="cell-state muted">Альтернатива</span></div>
-        <div class="cell-row"><span class="cell-k">Угол</span><span class="cell-v">{{V2_ANGLE}}</span></div>
-        <div class="cell-row"><span class="cell-k">Медиа</span><span class="cell-v">{{V2_MEDIA}}</span></div>
+        <div class="cell-row"><span class="cell-k">Угол</span><span class="cell-v">Короткий сухой разбор</span></div>
+        <div class="cell-row"><span class="cell-k">Медиа</span><span class="cell-v">Крупный 2× кроп доказательства в ленте</span></div>
       </div>
       <div class="cell">
         <div class="cell-head"><span class="cell-title">Вариант 3</span><span class="cell-state muted">Альтернатива</span></div>
-        <div class="cell-row"><span class="cell-k">Угол</span><span class="cell-v">{{V3_ANGLE}}</span></div>
-        <div class="cell-row"><span class="cell-k">Медиа</span><span class="cell-v">{{V3_MEDIA}}</span></div>
+        <div class="cell-row"><span class="cell-k">Угол</span><span class="cell-v">Контраст условий</span></div>
+        <div class="cell-row"><span class="cell-k">Медиа</span><span class="cell-v">Короткий ролик-наезд + таблица</span></div>
       </div>
     </div>
   </section>
@@ -204,15 +204,15 @@
       <details class="card">
         <summary>
           <div class="c-head">
-            <span class="c-title">{{EDIT_1_TITLE}}</span>
-            <span class="c-pass">{{EDIT_1_PASS}}</span>
+            <span class="c-title">Заголовки-темы вместо факта</span>
+            <span class="c-pass">Проход 2 · Структура</span>
             <span class="tog" aria-hidden="true"></span>
           </div>
-          <div class="c-line"><span class="lbl">Было</span><span>{{EDIT_1_BEFORE}}</span></div>
-          <div class="c-line"><span class="lbl ok">Стало</span><span>{{EDIT_1_AFTER}}</span></div>
+          <div class="c-line"><span class="lbl">Было</span><span>Заголовок-загадка без информации</span></div>
+          <div class="c-line"><span class="lbl ok">Стало</span><span>Подзаголовок сразу сообщает факт</span></div>
         </summary>
         <div class="c-body">
-          <div class="c-line"><span class="lbl">Правило</span><span>{{EDIT_1_RULE}}</span></div>
+          <div class="c-line"><span class="lbl">Правило</span><span>Пробежав только подзаголовки, читатель уже получает смысл.</span></div>
         </div>
       </details>
     </div>
