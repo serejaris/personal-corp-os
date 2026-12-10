@@ -1,8 +1,5 @@
 # Personal Corp OS
 
-
-Manager берёт репозитории и доски из локального Manager Config; личные журналы рабочего пространства исключены из поставки.
-
 [![en](https://img.shields.io/badge/lang-en-blue.svg)](README.md)
 [![ru](https://img.shields.io/badge/lang-ru-green.svg)](README.ru.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -16,9 +13,9 @@ Manager берёт репозитории и доски из локальног�
 - [Как установить Personal Corp с нуля](https://book.vibecoding.phd/personal-corp-start/): пошаговый маршрут в открытой книге (любой харнесс, Windows, проверка в новом чате, переход на GitHub Issues).
 - [Как агент ведёт мои дела](https://sereja.tech/kak-agent-vedet-dela/): интерактивный пример передачи задачи между чатами и агентами.
 
-От [Ris](https://t.me/ris_ai). Пишу про AI-разработку и вайбкодинг.
+От [Ris](https://t.me/ris_ai). Пишу про AI-разработку и вайбкодинг. English version: [README.md](README.md).
 
-English version: [README.md](README.md).
+Разборы на [sereja.tech](https://sereja.tech/): [Отдел агентов: как у меня работают агенты](https://sereja.tech/otdel-agentov/) · [Личная корпорация: кодекс компании из одного человека](https://sereja.tech/blog/lichnaya-korporatsiya/) · [Как агент ведёт мои дела: daily, manager, retro](https://sereja.tech/kak-agent-vedet-dela/).
 
 ## Проблема: вы бутылочное горлышко
 
@@ -219,10 +216,6 @@ codex plugin add personal-corp-os@personal-corp-os
 Use Personal Corp skills to plan my week.
 ```
 
-### Переход с personal-corp-skills
-
-До 06.08.2026 репозиторий назывался `personal-corp-skills`. Старые ссылки GitHub перенаправляет сам. Плагин переименован вместе с репозиторием, поэтому в Claude Code удалите установленный плагин `personal-corp-skills` через `/plugin` и поставьте новый по инструкции выше.
-
 ### Один скилл
 
 Используйте этот вариант, если нужна одна папка скилла:
@@ -230,7 +223,6 @@ Use Personal Corp skills to plan my week.
 > Install this skill: `https://github.com/serejaris/personal-corp-os/tree/main/skills/daily`
 
 Замените `daily` на имя любого скилла из таблицы ниже.
-
 
 ## Ядро скиллов (15 активных)
 
@@ -307,9 +299,14 @@ cp -r skills/<name> hq/.agents/skills/
 
 Подробнее про общие скиллы в шести харнессах и обход симлинков на Windows: [глава установки в книге](https://book.vibecoding.phd/personal-corp-start/) и [гайд на sereja.tech](https://sereja.tech/kak-derzhat-odni-skilly-vo-vseh-agentah/).
 
+### Переход с personal-corp-skills
+
+До 06.08.2026 репозиторий назывался `personal-corp-skills`. Старые ссылки GitHub перенаправляет сам. Плагин переименован вместе с репозиторием, поэтому в Claude Code удалите установленный плагин `personal-corp-skills` через `/plugin` и поставьте новый по разделу [Установка](#установка).
+
 ## Автор
 
 - Telegram: [@ris_ai](https://t.me/ris_ai) — AI-разработка и вайбкодинг
+- Блог и гайды: [sereja.tech](https://sereja.tech/)
 - YouTube: [@serejaris](https://www.youtube.com/@serejaris)
 - [vibecoding.phd](https://vibecoding.phd)
 
