@@ -64,4 +64,4 @@ for a, b in ((FIRST, SECOND), (SECOND, FIRST)):
 - Continuing a moved session sends its transcript to the active account (relevant between personal and work orgs).
 - No official cross-account migration exists (`anthropics/claude-code#48511` closed as not planned). Terminal `claude --resume <id>` sees all local sessions across accounts.
 
-Write-up: https://sereja.tech/blog/claude-code-sessions-between-accounts/
+Write-up (Russian): [Два аккаунта Claude Code: как работать и переключаться](https://sereja.tech/blog/claude-code-sessions-between-accounts/)
