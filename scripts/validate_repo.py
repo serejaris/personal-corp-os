@@ -12,6 +12,31 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO_SLUG = "serejaris/personal-corp-os"
 REPO_URL = f"https://github.com/{REPO_SLUG}"
 
+CORE_FILES = (
+    "LICENSE",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+)
+
+MANAGER_ALLOWED_FILES = {
+    "SKILL.md",
+    "agents/openai.yaml",
+    "assets/illustration.png",
+    "references/crm.md",
+    "references/mistakes.md",
+    "references/modes.md",
+    "references/output.md",
+    "references/parent-epic.md",
+    "references/read-mode.md",
+    "references/search.md",
+    "references/templates.md",
+    "references/titles.md",
+    "references/w-labels.md",
+    "references/write-mode.md",
+}
+
 
 def fail(message: str) -> None:
     print(f"ERROR: {message}", file=sys.stderr)
@@ -53,8 +78,9 @@ def validate_simple_frontmatter(block: str, path: Path) -> dict[str, str]:
             fail(f"{path.relative_to(ROOT)} is missing {key}")
 
     description = fields["description"]
-    is_quoted = (description.startswith('"') and description.endswith('"')) or (
-        description.startswith("'") and description.endswith("'")
+    is_quoted = len(description) >= 2 and (
+        (description.startswith('"') and description.endswith('"'))
+        or (description.startswith("'") and description.endswith("'"))
     )
     if description not in {">", ">-", "|", "|-"} and not is_quoted and ": " in description:
         fail(
@@ -92,6 +118,10 @@ def validate_readme_skill_links(skill_names: list[str]) -> None:
 
 
 def validate_plugin_metadata() -> None:
+    for rel in CORE_FILES:
+        if not (ROOT / rel).exists():
+            fail(f"missing required root file: {rel}")
+
     plugin = validate_json(ROOT / ".codex-plugin" / "plugin.json")
     codex_marketplace = validate_json(ROOT / ".agents" / "plugins" / "marketplace.json")
     claude_plugin = validate_json(ROOT / ".claude-plugin" / "plugin.json")
@@ -99,6 +129,9 @@ def validate_plugin_metadata() -> None:
 
     if plugin.get("name") != "personal-corp-os":
         fail(".codex-plugin/plugin.json name must be personal-corp-os")
+    version = plugin.get("version")
+    if not isinstance(version, str) or not version.strip():
+        fail(".codex-plugin/plugin.json version must be a non-empty string")
     if plugin.get("homepage") != REPO_URL or plugin.get("repository") != REPO_URL:
         fail(".codex-plugin/plugin.json homepage and repository must use the canonical repo URL")
     if plugin.get("license") != "MIT":
@@ -116,11 +149,17 @@ def validate_plugin_metadata() -> None:
     if codex_marketplace.get("name") != plugin["name"]:
         fail(".agents/plugins/marketplace.json name must match plugin name")
     codex_plugins = codex_marketplace.get("plugins")
-    if not isinstance(codex_plugins, list) or not codex_plugins:
-        fail(".agents/plugins/marketplace.json must list at least one plugin")
-    source = codex_plugins[0].get("source")
+    if not isinstance(codex_plugins, list) or not codex_plugins or not isinstance(codex_plugins[0], dict):
+        fail(".agents/plugins/marketplace.json must list at least one plugin object")
+    codex_entry = codex_plugins[0]
+    if codex_entry.get("name") != plugin["name"]:
+        fail(".agents/plugins/marketplace.json plugin name must match plugin name")
+    source = codex_entry.get("source")
     if not isinstance(source, dict) or source.get("source") != "local" or source.get("path") != "./plugins/personal-corp-os":
         fail(".agents/plugins/marketplace.json plugin source must point to ./plugins/personal-corp-os")
+    policy = codex_entry.get("policy")
+    if not isinstance(policy, dict) or policy.get("installation") != "AVAILABLE" or policy.get("authentication") != "ON_INSTALL":
+        fail(".agents/plugins/marketplace.json plugin policy must be AVAILABLE/ON_INSTALL")
 
     plugin_link = ROOT / "plugins" / "personal-corp-os"
     if not plugin_link.is_symlink() or plugin_link.resolve() != ROOT:
@@ -131,11 +170,16 @@ def validate_plugin_metadata() -> None:
             fail(f".claude-plugin/plugin.json {key} must match .codex-plugin/plugin.json")
     if "category" in claude_plugin:
         fail(".claude-plugin/plugin.json category is ignored by Claude Code; put it in marketplace.json")
+    if claude_marketplace.get("name") != plugin["name"]:
+        fail(".claude-plugin/marketplace.json name must match plugin name")
     claude_plugins = claude_marketplace.get("plugins")
-    if not isinstance(claude_plugins, list) or not claude_plugins:
-        fail(".claude-plugin/marketplace.json must list at least one plugin")
-    if claude_plugins[0].get("name") != plugin["name"] or claude_plugins[0].get("category") != "productivity":
+    if not isinstance(claude_plugins, list) or not claude_plugins or not isinstance(claude_plugins[0], dict):
+        fail(".claude-plugin/marketplace.json must list at least one plugin object")
+    claude_entry = claude_plugins[0]
+    if claude_entry.get("name") != plugin["name"] or claude_entry.get("category") != "productivity":
         fail(".claude-plugin/marketplace.json plugin entry is invalid")
+    if claude_entry.get("version") != version:
+        fail(".claude-plugin/marketplace.json plugin version must match .codex-plugin/plugin.json")
 
 
 def validate_manager_privacy() -> None:
@@ -149,9 +193,17 @@ def validate_manager_privacy() -> None:
         r"process-logs/",
     )
     for path in manager.rglob("*"):
-        if not path.is_file() or path.suffix in {".png", ".jpg", ".jpeg", ".gif", ".webp"}:
+        if not path.is_file():
             continue
-        text = read(path)
+        rel = path.relative_to(manager).as_posix()
+        if rel not in MANAGER_ALLOWED_FILES:
+            fail(f"skills/manager contains an unreviewed distribution file: {rel}")
+        if path.suffix == ".png":
+            continue
+        try:
+            text = read(path)
+        except UnicodeDecodeError:
+            fail(f"skills/manager/{rel} is not valid UTF-8 text")
         if any(re.search(pattern, text) for pattern in patterns):
             fail(f"{path.relative_to(ROOT)} contains workspace-specific distribution data")
 
