@@ -4,6 +4,7 @@ release:
   intended_repository: your-github-handle/example-public-package
   intended_license: MIT
   status: INVENTORY
+  # Internal tracking only, omit from any public manifest.
   source_issue: https://github.com/OWNER/INTERNAL-OWNER-REPO/issues/N
   release_owner: null
   reviewer: null
