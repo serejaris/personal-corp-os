@@ -25,17 +25,13 @@
     "telegram",
     "media",
     "art-direction",
-    "product-management",
-    "prd",
-    "user-stories",
-    "competitive-analysis",
-    "roadmap"
+    "prd"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Personal Corp OS",
     "shortDescription": "Public skills for Personal Corp, AI operations, and safe releases.",
-    "longDescription": "A public collection of sanitized Claude Code and Codex skills for Personal Corp workflows, product audits, GitHub operations, safe public artifact releases, Telegram bot operations, media/art-direction workflows, and agent-assisted development.",
+    "longDescription": "A public collection of sanitized Claude Code and Codex skills for Personal Corp workflows, GitHub operations, safe public artifact releases, Telegram bot operations, media/art-direction workflows, and agent-assisted development.",
     "developerName": "Sereja Ris",
     "category": "Productivity",
     "capabilities": [
@@ -49,7 +45,7 @@
     "brandColor": "#2563EB",
     "defaultPrompt": [
       "Use Personal Corp skills to plan my week.",
-      "Audit this product with product-data-audit.",
+      "Check my HQ and departments with corp-doctor.",
       "Prepare this private artifact for a safe public release."
     ]
   }
