@@ -309,15 +309,6 @@ A skill says how to do a job. An agent is who does it: a role with its own instr
 ### [Statusline](./statusline/)
 Custom statusline showing costs, context usage, and git branch with color-coded indicators.
 
-## Archived Skills
-
-Archived skills are preserved for reference and are not part of the active
-plugin skill set.
-
-| Skill | Notes |
-|-------|-------|
-| [paperclip-api](./archive/skills/paperclip-api/) | Historical Paperclip API helper; kept for reference |
-
 ## Manual Installation
 
 Skills are plain folders. Copy the whole skill directory so optional references

@@ -1,150 +1,35 @@
 # Contributing
 
-Thanks for your interest in contributing! This document outlines conventions and guidelines.
+Repo rules and layout live in [AGENTS.md](AGENTS.md).
 
-## Commit Conventions
+## Commits and Versioning
 
-We use [Conventional Commits](https://www.conventionalcommits.org/):
+We use [Conventional Commits](https://www.conventionalcommits.org/) and [Semantic Versioning](https://semver.org/):
 
-```
-<type>: <description>
+| Type | Purpose | Bump |
+|---|---|---|
+| `feat` | New skill, agent, or feature | MINOR (`1.x.0`) |
+| `fix` | Bug fix | PATCH (`1.0.x`) |
+| `docs` | Documentation only | none |
+| `refactor` | Code or skill cleanup without behavior change | none |
+| `chore` | Maintenance | none |
 
-[optional body]
-```
-
-### Types
-
-| Type | Description | Version Bump |
-|------|-------------|--------------|
-| `feat` | New feature | MINOR (1.x.0) |
-| `fix` | Bug fix | PATCH (1.0.x) |
-| `docs` | Documentation only | — |
-| `refactor` | Code change (no feature/fix) | — |
-| `chore` | Maintenance tasks | — |
-
-**Breaking changes:** Add `!` after type → `feat!: breaking change` → MAJOR (x.0.0)
-
-### Examples
-
-```bash
-feat: add gemini-tmux-orchestration skill
-fix: correct context calculation in statusline
-docs: update README with installation steps
-refactor: split skill into multiple files
-chore: update dependencies
-```
-
-## Versioning
-
-We follow [Semantic Versioning](https://semver.org/):
-
-- **MAJOR** (x.0.0) — breaking changes
-- **MINOR** (1.x.0) — new features, backward compatible
-- **PATCH** (1.0.x) — bug fixes, backward compatible
+Append `!` after the type (`feat!: ...`) for breaking changes (MAJOR).
 
 ## Pull Requests
 
-1. Open an issue for the change (also for fixes found in review); the commit and PR reference it with `Refs #N`
-2. Fork the repository
-3. Create feature branch: `git checkout -b feat/my-feature`
-4. Follow commit conventions
-5. Update `CHANGELOG.md` under `[Unreleased]`
-6. Run repository validation:
+Follow the rules and validation checks in [AGENTS.md](AGENTS.md). Branch from `main`, keep changes focused, and add a line under `[Unreleased]` in `CHANGELOG.md` for user-facing changes.
 
-```bash
-python3 scripts/validate_repo.py
-claude plugin validate .claude-plugin/marketplace.json
-claude plugin tag --dry-run --force .
-git diff --check
-```
+## Adding a Skill
 
-7. Submit PR with clear description
+Create `skills/<skill-name>/SKILL.md` with YAML frontmatter (`name` matching folder name, concise `description` with trigger conditions), plus optional `references/`, `scripts/`, or `templates/` in the same folder.
 
-## Adding Skills
+## Style
 
-### Structure
-
-```
-skills/
-  skill-name/
-    SKILL.md        # Required: main skill file
-    *.sh, *.md      # Optional: supporting files
-```
-
-### SKILL.md Format
-
-```yaml
----
-name: skill-name
-description: Use when [trigger conditions] - [what it does]
----
-
-# Skill Name
-
-## Overview
-Core principle in 1-2 sentences.
-
-## Quick Reference
-Table of common commands/patterns.
-
-## Workflow
-Step-by-step guide.
-
-## Common Mistakes
-What goes wrong + fixes.
-```
-
-### Checklist
-
-- [ ] SKILL.md with proper frontmatter
-- [ ] Added to main README.md skills list
-- [ ] Entry in CHANGELOG.md under `[Unreleased]`
-- [ ] `python3 scripts/validate_repo.py` passes
-
-## Releases
-
-### Title Format
-
-```
-v1.2.0 — Short Description
-```
-
-### Release Notes Template
-
-```markdown
-## What's New
-
-### Feature Name
-Brief description of what was added/changed.
-
-**Key points:**
-- Point 1
-- Point 2
-
-### Installation
-\`\`\`bash
-cp -r skills/name ~/.claude/skills/
-\`\`\`
-
----
-
-**Full Changelog**: https://github.com/.../compare/vPREV...vNEW
-```
-
-## Code Style
-
-- Identifiers and comments in English
-- Text a script shows the user (printed output, generated reports) and language data it matches (regex patterns, month names) may be in the skill's language
-- Documentation in both English and Russian
-- Prefer shell scripts for simple automation
-- Keep skills focused and single-purpose
-
-## Questions?
-
-Open an issue or reach out on [Telegram](https://t.me/ris_ai).
+- Script identifiers and code comments in English; user-facing script output and language matchers may match the skill's language.
+- Public docs in both English (`README.md`) and Russian (`README.ru.md`).
+- Keep skills focused on one job.
 
 ## Security
 
-Do not include real credentials, private URLs, personal data, or customer data in
-issues, pull requests, examples, fixtures, screenshots, or release notes. Report
-security concerns privately using [SECURITY.md](SECURITY.md).
+Report secrets or security issues privately via [SECURITY.md](SECURITY.md).

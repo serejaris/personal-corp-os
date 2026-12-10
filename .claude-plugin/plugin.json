@@ -1,6 +1,6 @@
 {
   "name": "personal-corp-os",
-  "description": "Personal Corp framework: run your business with AI agents through GitHub, department repos, safe public releases, Telegram, agent gateways, html-draft diagrams, and media/art-direction workflows",
+  "description": "Personal Corp OS: run a one-person company through AI agents with a weekly rhythm, department repos, safe public releases, Telegram ops, html-draft diagrams, and media/art-direction workflows",
   "version": "6.0.0",
   "author": {
     "name": "Sereja Ris",
@@ -10,5 +10,5 @@
   "homepage": "https://github.com/serejaris/personal-corp-os",
   "repository": "https://github.com/serejaris/personal-corp-os",
   "license": "MIT",
-  "keywords": ["personal-corp", "founder", "ai-agents", "business-ops", "department-ops", "corp-new", "safe-public-release", "open-source", "release-assurance", "security", "weekly-planning", "retro", "meeting-copilot", "telegram", "telegram-bot", "bot-ops", "agent-gateway", "media", "art-direction", "design", "make-3d", "make-landing", "3d", "html-draft", "product-management", "prd", "pm-prioritize", "user-stories", "competitive-analysis", "roadmap"]
+  "keywords": ["personal-corp", "founder", "ai-agents", "business-ops", "department-ops", "corp-new", "safe-public-release", "open-source", "release-assurance", "security", "weekly-planning", "retro", "meeting-copilot", "telegram", "telegram-bot", "bot-ops", "agent-gateway", "media", "art-direction", "design", "make-3d", "make-landing", "3d", "html-draft", "prd"]
 }

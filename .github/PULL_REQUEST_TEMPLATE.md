@@ -1,24 +1,11 @@
-## Description
+## Summary
 
-Brief description of changes.
-
-## Type of Change
-
-- [ ] `feat` — New feature
-- [ ] `fix` — Bug fix
-- [ ] `docs` — Documentation
-- [ ] `refactor` — Code refactoring
-- [ ] `chore` — Maintenance
+Brief description of changes (`Refs #N`).
 
 ## Checklist
 
-- [ ] Refs #N — issue opened before the change (also for review fixes)
-- [ ] Follows commit conventions
-- [ ] Updated CHANGELOG.md under `[Unreleased]`
-- [ ] Documentation updated (if applicable)
-- [ ] Main README skills list updated (for skills)
-
-## For Skills
-
-- [ ] SKILL.md with proper frontmatter
-- [ ] Added to main README skills list
+- [ ] `Refs #N`: issue opened before the change (including review fixes)
+- [ ] Follows Conventional Commits
+- [ ] `python3 scripts/validate_repo.py` and `git diff --check` pass
+- [ ] Updated `README.md` and `README.ru.md` (if skills or agents changed)
+- [ ] Updated `CHANGELOG.md` under `[Unreleased]` (for user-facing changes)
