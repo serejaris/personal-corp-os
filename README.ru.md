@@ -1,8 +1,5 @@
 # Personal Corp OS
 
-
-Manager берёт репозитории и доски из локального Manager Config; личные журналы рабочего пространства исключены из поставки.
-
 [![en](https://img.shields.io/badge/lang-en-blue.svg)](README.md)
 [![ru](https://img.shields.io/badge/lang-ru-green.svg)](README.ru.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -12,9 +9,9 @@ Manager берёт репозитории и доски из локальног�
 
 Здесь лежит всё, что для этого нужно: рассказ про устройство системы, шаблоны штаба и отдела, открытые скиллы для [Claude Code](https://docs.anthropic.com/en/docs/claude-code) и Codex.
 
-От [Ris](https://t.me/ris_ai). Пишу про AI-разработку и вайбкодинг.
+От [Ris](https://t.me/ris_ai). Пишу про AI-разработку и вайбкодинг. English version: [README.md](README.md).
 
-English version: [README.md](README.md).
+Разборы на [sereja.tech](https://sereja.tech/): [Отдел агентов: как у меня работают агенты](https://sereja.tech/otdel-agentov/) · [Личная корпорация: кодекс компании из одного человека](https://sereja.tech/blog/lichnaya-korporatsiya/) · [Как агент ведёт мои дела: daily, manager, retro](https://sereja.tech/kak-agent-vedet-dela/).
 
 ## Проблема: вы бутылочное горлышко
 
@@ -209,10 +206,6 @@ codex plugin add personal-corp-os@personal-corp-os
 Use Personal Corp skills to plan my week.
 ```
 
-### Переход с personal-corp-skills
-
-До 06.08.2026 репозиторий назывался `personal-corp-skills`. Старые ссылки GitHub перенаправляет сам. Плагин переименован вместе с репозиторием, поэтому в Claude Code удалите установленный плагин `personal-corp-skills` через `/plugin` и поставьте новый по инструкции выше.
-
 ### Один скилл
 
 Используйте этот вариант, если нужна одна папка скилла:
@@ -220,7 +213,6 @@ Use Personal Corp skills to plan my week.
 > Install this skill: `https://github.com/serejaris/personal-corp-os/tree/main/skills/cc-analytics`
 
 Замените `cc-analytics` на имя любого скилла из таблицы ниже.
-
 
 ## Все скиллы
 
@@ -329,9 +321,14 @@ references и examples:
 cp -r skills/<name> ~/.claude/skills/
 ```
 
+### Переход с personal-corp-skills
+
+До 06.08.2026 репозиторий назывался `personal-corp-skills`. Старые ссылки GitHub перенаправляет сам. Плагин переименован вместе с репозиторием, поэтому в Claude Code удалите установленный плагин `personal-corp-skills` через `/plugin` и поставьте новый по разделу [Установка](#установка).
+
 ## Автор
 
 - Telegram: [@ris_ai](https://t.me/ris_ai) — AI-разработка и вайбкодинг
+- Блог и гайды: [sereja.tech](https://sereja.tech/)
 - YouTube: [@serejaris](https://www.youtube.com/@serejaris)
 - [vibecoding.phd](https://vibecoding.phd)
 
