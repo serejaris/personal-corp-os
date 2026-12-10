@@ -4,7 +4,7 @@ Define these fields in `AGENTS.md` / `CLAUDE.md` before Phase 1. Run `corp-docto
 
 ## Shared Agent Operations Config
 
-Use the shared `Agent Operations Config` block defined in [weekly-planning](../weekly-planning/SKILL.md#setup) for:
+Use the shared `Agent Operations Config` block defined in [weekly-planning](../../weekly-planning/SKILL.md#setup) for:
 
 - `repos`: repositories to scan for commits
 - `owner`: GitHub username or org for issue search

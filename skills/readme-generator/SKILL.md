@@ -7,8 +7,6 @@ description: Use when creating or rewriting README.md for projects. Triggers on 
 
 Write human-focused `README.md` documentation in order: `Analyze -> Research -> Write`.
 
-For faster, lower-cost execution, delegate via `Task` with `model: haiku`.
-
 ## Step 1: Analyze Project and Identify Type
 
 Read `CLAUDE.md` or existing docs, package manifests (`package.json`, `pyproject.toml`, `Cargo.toml`), main entry points, and test files. Match the project to one `{project_type}`:

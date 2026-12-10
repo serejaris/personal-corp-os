@@ -110,9 +110,9 @@ gh issue view 45 --json comments --jq '
   .comments[] | select(.body | contains("AI-CONTEXT:START")) | .body
 '
 
-# Get existing comment ID (update instead of creating duplicates)
-gh issue view 45 --json comments --jq '
-  .comments[] | select(.body | contains("AI-CONTEXT:START")) | .id
+# Get numeric comment ID for REST PATCH (update instead of creating duplicates)
+gh api repos/:owner/:repo/issues/45/comments --jq '
+  .[] | select(.body | contains("AI-CONTEXT:START")) | .id
 '
 
 # Create first context comment

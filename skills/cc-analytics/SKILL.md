@@ -17,6 +17,7 @@ Generate an HTML usage report from `~/.claude/history.jsonl`.
 Run this Python script to collect data and print JSON for the report:
 
 ```python
+import html
 import json
 import os
 import subprocess
@@ -78,11 +79,22 @@ total_commits = 0
 for project, data in projects.items():
     remote, commits = get_git_info(project, days)
     total_commits += commits
-    short_path = '~' + project[len(home):] if project.startswith(home) else project
+    if project == home:
+        short_path = '~'
+    elif project.startswith(home + os.sep):
+        short_path = '~' + project[len(home):]
+    else:
+        short_path = project
+    if remote:
+        safe_remote = html.escape(remote, quote=True)
+        remote_link_or_folder = f'<a href="https://{safe_remote}">{safe_remote}</a>'
+    else:
+        remote_link_or_folder = html.escape(short_path)
     results.append({
         'name': os.path.basename(project) or short_path,
         'folder': short_path,
         'remote': remote,
+        'remote_link_or_folder': remote_link_or_folder,
         'prompts': len(data['prompts']),
         'days': len(data['days']),
         'commits': commits
@@ -178,7 +190,8 @@ Use terminal aesthetic with ASCII box-drawing for the header, `$ command --flags
     <div class="row">
       <span class="dim">{idx}</span>
       <span class="bright">{name}</span>
-      <span><a href="https://{remote}">{remote}</a></span>
+      <!-- Render link only when remote is present, otherwise {folder} -->
+      <span>{remote_link_or_folder}</span>
       <span class="cyan">{prompts}</span>
       <span class="orange">{commits}</span>
       <span class="dim">{days}</span>
