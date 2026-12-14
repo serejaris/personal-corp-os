@@ -1,63 +1,30 @@
 # personal-corp-os
 
-Collection of Claude Code customizations: skills, statusline, hooks.
+Public plugin repository for Claude Code and Codex: `skills/`, `agents/`, `templates/`, `experimental/`, and `statusline/`.
 
-## Critical Rules
+## Rules
 
-**ALWAYS update BOTH READMEs when releasing:**
-- README.md (English) and README.ru.md (Russian)
-- Adding/removing skills → update skills list in both READMEs
-- Adding/removing any component → update corresponding section in both READMEs
-- Release without README updates = incomplete release
-- Public repo hygiene changes must keep `SECURITY.md`, `CODE_OF_CONDUCT.md`,
-  issue templates, plugin metadata, and `scripts/validate_repo.py` aligned.
-- Every change starts with a GitHub issue, even one a reviewer found; the
-  commit and the PR reference it (`Refs #N`).
+- Open a GitHub issue before any change (including review fixes) and reference it with `Refs #N` in commits and PRs.
+- Keep `README.md` and `README.ru.md` in sync whenever you add, remove, or rename a skill or agent.
+- Keep private paths, credentials, personal workspace logs, and customer data out of this public repo, issues, and PRs.
+- Confirm with the repo owner before deleting an active skill folder in `skills/`.
+- Run `.github/workflows/validate.yml` checks (`python3 scripts/validate_repo.py`, `python3 scripts/test_weekly_rhythm.py`, `git diff --check`) before opening a PR.
 
-## Never
+## Layout
 
-- Never delete skills directories without explicit confirmation
-- Never push to main without running through release checklist
-- Never modify SKILL.md frontmatter (name, description) without updating both READMEs
-- Never create GitHub issues/labels in this public repo with private data
+| Path | Role |
+|---|---|
+| `skills/<name>/SKILL.md` | Active plugin skills (`name` matches folder) |
+| `agents/<name>.md` | Plugin agent roles |
+| `templates/` | HQ and department starter folders |
+| `experimental/skills/` | Skills in trial, excluded from the active plugin list |
+| `statusline/` | Custom Claude Code statusline script |
 
-## Structure
+## Releases
 
-| Path | Purpose |
-|------|---------|
-| `skills/` | Reusable skill templates |
-| `archive/skills/` | Historical skills kept for reference; not active plugin skills |
-| `statusline/` | Custom statusline scripts |
-| `hooks/` | Pre/post command hooks |
+Versioning and commit conventions live in [CONTRIBUTING.md](CONTRIBUTING.md). Before tagging a release:
 
-## Skill Structure
-
-Each skill folder must contain:
-- `SKILL.md` — main skill file (required)
-
-Optional: additional templates, configs in the same folder.
-
-## Versioning
-
-| Change | Version | Example |
-|--------|---------|---------|
-| New skill/component | MINOR | 1.5.0 → 1.6.0 |
-| Update existing skill | PATCH | 1.5.0 → 1.5.1 |
-| Bug fix, docs | PATCH | 1.5.0 → 1.5.1 |
-
-READMEs update only when skills list changes (add/remove).
-
-## Release Checklist
-
-1. Update CHANGELOG.md
-2. Update READMEs (only if skills list changed)
-3. Run `python3 scripts/validate_repo.py`
-4. Run `claude plugin validate .claude-plugin/marketplace.json`
-5. Run `claude plugin tag --dry-run --force .`
-6. Run a clean Codex install smoke:
-   `tmp_home=$(mktemp -d); HOME="$tmp_home" codex plugin marketplace add .; HOME="$tmp_home" codex plugin add personal-corp-os@personal-corp-os; rm -rf "$tmp_home"`
-7. Run `git diff --check`
-8. Commit: `docs: update changelog for vX.Y.Z`
-9. Tag: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`
-10. Push: `git push && git push --tags`
-11. GitHub release via `gh release create`
+1. Bump `version` in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, and `.codex-plugin/plugin.json`, and update `CHANGELOG.md`.
+2. Run `python3 scripts/validate_repo.py`, `python3 scripts/test_weekly_rhythm.py`, `claude plugin validate .claude-plugin/marketplace.json`, and `git diff --check`.
+3. Verify clean Codex install in a temporary `HOME` (`codex plugin marketplace add . && codex plugin add personal-corp-os@personal-corp-os`).
+4. Tag `vX.Y.Z`, push commits and tags, and publish the release via `gh release create`.

@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **corp-new** check "HQ links to the department" no longer fails when the HQ has no `projects.md`.
 
 ### Removed
+- Legacy root artifacts `.release-notes-v2.0.0.md`, `archive/skills/paperclip-api/` (plus the `Archived Skills` README section), internal `research/` reports, and references to removed skills (`product-data-audit`, `pm-prioritize`) in plugin manifests; pruned `scripts/validate_repo.py`, `AGENTS.md`, `CONTRIBUTING.md`, and the PR template (Refs #48).
 - Skill folders no longer ship `README.md` / `README.ru.md`: the agent reads only `SKILL.md`, and the skill list with descriptions lives in the main README. `scripts/validate_repo.py`, CONTRIBUTING and the PR template no longer require them.
 
 ## [6.0.0] - 2026-10-15
