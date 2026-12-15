@@ -32,7 +32,12 @@ def parse_date(value: str | None) -> date:
     return date.fromisoformat(value) if value else date.today()
 
 
-def week_context(today: date, workspace: Path, reports_dir: str) -> dict[str, object]:
+def week_context(
+    today: date,
+    workspace: Path,
+    reports_dir: str,
+    retro_log_path: str = "retros",
+) -> dict[str, object]:
     iso_year, week, weekday = today.isocalendar()
     start = today - timedelta(days=weekday - 1)
     end = start + timedelta(days=6)
@@ -48,7 +53,7 @@ def week_context(today: date, workspace: Path, reports_dir: str) -> dict[str, ob
         "week_range": f"{start.day}–{end.day} {MONTHS_RU[end.month - 1]} {end.year}",
         "days": [item.isoformat() for item in days],
         "plan_file": str(workspace / reports_dir / f"{label}-plan.html"),
-        "outcomes_file": str(workspace / reports_dir / f"{label}-outcomes.md"),
+        "outcomes_file": str(workspace / retro_log_path / f"{label}-outcomes.md"),
         "habit_storage_key": f"personal-corp.plan.{label}.wealth.v1",
     }
 
@@ -76,6 +81,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--date", help="Local date as YYYY-MM-DD")
     result.add_argument("--workspace", default=".")
     result.add_argument("--reports-dir", default="reports")
+    result.add_argument("--retro-log-path", default="retros")
     result.add_argument("--force", action="store_true")
     result.add_argument("--json", action="store_true")
     return result
@@ -84,7 +90,12 @@ def parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = parser().parse_args()
     workspace = Path(args.workspace).expanduser().resolve()
-    context = week_context(parse_date(args.date), workspace, args.reports_dir)
+    context = week_context(
+        parse_date(args.date),
+        workspace,
+        args.reports_dir,
+        args.retro_log_path,
+    )
     if args.command == "context":
         if args.json:
             print(json.dumps(context, ensure_ascii=False, indent=2))

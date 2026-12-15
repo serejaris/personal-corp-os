@@ -1,17 +1,17 @@
-# Opening and handing over a Reverse
+# Opening and Handing Over
 
-What the person reads at the start and at the end. Write it for them, not for an agent: their language, warm and short, no file names, step numbers or tool names.
+Write user-facing messages in their language, warm and brief, without file paths, step numbers, or tool names.
 
 ## Opening
 
-One line, then start. Nothing to sign in to and nothing to pay for: the run works on this machine only.
+Send one line, then begin. Compute runs locally with no accounts or paid APIs.
 
-> I'll rebuild this video on this computer: I study it frame by frame, rebuild every layer as a project you can edit, and check it against the original until it matches.
+> I will rebuild this video on your computer: I study it frame by frame, recreate every layer as an editable project, and check it against the original until it matches.
 
-## Time
+## Progress Expectations
 
-Give no time estimate. Name the order of the work instead: study the original, build each shot, render, compare with the original, fix what the comparison names. A longer film is worked in sections: say so and give the number of sections.
+Skip time estimates. State the sequence instead: study the original, build each shot, render, compare against the original, and fix differences. For long films, state that you will work in sections and give the section count.
 
-## Handing it over
+## Handover
 
-They see the result, not file paths. Run the last diff with `--sbs` and open the side by side it writes (original | yours), start `npx hyperframes preview` on the project, and say in one line that they can keep editing there.
+Show the visual result instead of file paths. Run the final diff with `--sbs`, open the side-by-side comparison (`original | yours`), start `npx hyperframes preview`, and state in one line that the user can edit the project there.

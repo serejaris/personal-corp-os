@@ -1,43 +1,8 @@
 # AI Context Template
 
-Use this template for storing session context in GitHub issues.
+Single canonical schema for storing session handoff context in a GitHub issue comment.
 
-## Full Template
-
-```markdown
-<!-- AI-CONTEXT:START -->
-## AI Session Context
-_Last updated: YYYY-MM-DD HH:MM_
-
-### Status
-**IN_PROGRESS** | **DONE** | **BLOCKED**
-
-### Progress
-- [x] Completed item
-- [ ] Pending item
-
-### Key Files
-- `path/file.ts:45-78` — description
-- `path/other.ts:120` — description
-
-### Decisions
-- **Decision**: Reasoning/WHY
-
-### Blockers
-_None_ or list blockers
-
-### Next Steps
-1. First action
-2. Second action
-
-### Resume Context
-Brief summary for quick pickup by next session.
-<!-- AI-CONTEXT:END -->
-```
-
-## Minimal Template
-
-For quick context saves:
+## Schema
 
 ```markdown
 <!-- AI-CONTEXT:START -->
@@ -49,55 +14,26 @@ For quick context saves:
 <!-- AI-CONTEXT:END -->
 ```
 
-## Example: Real Context
+Header status values: `IN_PROGRESS`, `DONE`, `BLOCKED`.
+
+## Example
 
 ```markdown
 <!-- AI-CONTEXT:START -->
-## AI Session Context
-_Last updated: 2026-01-07 15:30_
-
-### Status
-**IN_PROGRESS**
-
-### Progress
-- [x] Analyzed current bot flow
-- [x] Reviewed reference implementation
-- [ ] Create simplified flow diagram
-- [ ] Implement changes
-
-### Key Files
-- `handlers/start.py:45-78` — current start handler
-- `data/config.yaml` — configuration
-- `handlers/payment.py:120` — payment flow
-
-### Decisions
-- **Remove intermediate steps**: Go directly to payment after selection (reduces friction)
-- **Reference**: Competitor's 3-step flow is ideal
-
-### Blockers
-_None_
-
-### Next Steps
-1. Draw new flow diagram
-2. Simplify handlers/start.py
-3. Test with staging
-
-### Resume Context
-Task: simplify flow, restore conversions.
-Reference: competitor's simple flow.
-Done: analysis of current state.
-Next: create new flow diagram.
+## Context | IN_PROGRESS
+**Files:** `handlers/start.py:45-78`, `data/config.yaml`, `handlers/payment.py:120`
+**Done:** analyzed current bot flow, verified 3-step checkout target
+**Next:** simplify `handlers/start.py`, run staging smoke
+**Resume:** Cutting intermediate checkout steps in `handlers/start.py` to restore conversion.
 <!-- AI-CONTEXT:END -->
 ```
 
-## Tips
+## Fields
 
-| Section | Purpose |
-|---------|---------|
-| Status | Quick visual scan — IN_PROGRESS/DONE/BLOCKED |
-| Progress | Checklist of tasks |
-| Key Files | `file:line` format for quick navigation |
-| Decisions | WHY not WHAT — reasoning matters |
-| Blockers | What's stopping progress |
-| Next Steps | Concrete actions |
-| Resume Context | Cold start summary — minimum to continue |
+| Field | Content |
+|---|---|
+| Header status | `IN_PROGRESS`, `DONE`, or `BLOCKED` |
+| `Files` | Key `path:line` anchors for fast navigation |
+| `Done` | Completed steps in this issue |
+| `Next` | Immediate next concrete actions |
+| `Resume` | One-line cold-start summary with the key decision or blocker |

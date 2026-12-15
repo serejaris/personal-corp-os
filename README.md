@@ -127,7 +127,7 @@ The rhythm answers the question that usually stays unanswered: when exactly does
 
 The same word gives a different result depending on the folder: "retro" inside a department means a slice of that department, "retro" in the HQ means a slice of the whole system. Folder rules win over general ones.
 
-Each generated department also includes a local `daily` skill. It refreshes the living `WNN-plan.html`: the whole ISO week stays visible, past days keep their facts, today is highlighted, future days remain the plan, and browser-only Wealth habits persist locally.
+Each generated department also includes a local `daily` skill. When you use the optional `WNN-plan.html` visual board, that local skill refreshes its seven-day ISO view while `WNN-outcomes.md` stays the canonical week file.
 
 ## Three levels of task tracking
 
@@ -159,7 +159,7 @@ After two such weeks the department has its own memory, and part of the decision
 | [corp-doctor](./skills/corp-doctor/) | Loop, department, task | Diagnose and repair the loop, add a department, route a task |
 | [manager](./skills/manager/) | Execution | Sync session work into task files or GitHub issues and answer "what about this task" |
 | [weekly-retro](./skills/weekly-retro/) | Pattern into memory | Facts, outcome scorecard, Area Interviews, and next-week Area goals |
-| [weekly-planning](./skills/weekly-planning/) | Priority | Outcomes, seven-day living plan, Area Explorer, clocks, and Wealth habits |
+| [weekly-planning](./skills/weekly-planning/) | Priority | Canonical `WNN-outcomes.md`, Area goals, founder hours, and optional seven-day visual board |
 
 ## Where this leads
 
@@ -229,7 +229,7 @@ Replace `cc-analytics` with any skill name from the table below.
 | [corp-doctor](./skills/corp-doctor/) | One entry point to the loop: diagnose, repair, new department, task routing |
 | [manager](./skills/manager/) | HQ tasks: writes session results to the task file or GitHub issue, answers "what about this task" |
 | [weekly-retro](./skills/weekly-retro/) | Weekly retro: facts, scorecard, Area Interviews, and proposed Area goals |
-| [weekly-planning](./skills/weekly-planning/) | Prioritized outcomes plus a living full-week view refreshed by department daily |
+| [weekly-planning](./skills/weekly-planning/) | Canonical `WNN-outcomes.md` with prioritized outcomes, Area goals, and optional visual weekly board |
 | [daily](./skills/daily/) | HQ daily focus: open tasks from all departments in a day file `tasks/YYYY-MM-DD.md` |
 | [retro](./skills/retro/) | HQ weekly retro: done, stuck, and repeats across all departments in `tasks/retro-YYYY-WNN.md` |
 
@@ -242,7 +242,7 @@ Replace `cc-analytics` with any skill name from the table below.
 | [harness](./skills/harness/) | One header sets the agent's mode: role, subagent model, effort, subagent limit |
 | [avatar](./skills/avatar/) | Your agent's robot: the model builds its head, the robot is saved in the HQ and opens as a page; joins the Personal Corp live class by link |
 | [corp-new](./skills/corp-new/) | Create a new HQ department: rules, skills and tasks folders, two-way link with the HQ; a private repo only if you ask |
-| [to-prd](./skills/to-prd/) | Synthesize the conversation into `PRD.md` with no new interview |
+| [to-prd](./skills/to-prd/) | Synthesize the conversation into `PRD.md` with one testing-seams check |
 | [to-issues](./skills/to-issues/) | Split a PRD into vertical `tasks/NN-slug.md` slices with acceptance criteria |
 | [gh-issues](./skills/gh-issues/) | Manage GitHub Issues through the CLI with session context |
 
@@ -250,11 +250,11 @@ Replace `cc-analytics` with any skill name from the table below.
 
 | Skill | What it does |
 |---|---|
-| [art-director](./skills/art-director/) | Iterative visual style search with a process log and a decision graph |
+| [art-director](./skills/art-director/) | Iterative visual style search with a process log and a direction graph |
 | [html-draft](./skills/html-draft/) | One technical diagram in flat blueprint style: architecture, flows |
 | [make-landing](./skills/make-landing/) | Reference-led design variants: frozen concepts, gallery, human choice and a second round |
 | [make-3d](./skills/make-3d/) | 3D variants in scene copies, matching image sheets, human choice and transfer to the canon |
-| [reverse-any-video](./skills/reverse-any-video/) | Rebuild any video frame by frame as an editable HyperFrames project, locally and offline (Apache-2.0, based on HyperFrames) |
+| [reverse-any-video](./skills/reverse-any-video/) | Rebuild any video frame by frame as an editable HyperFrames project using local compute with no cloud AI video APIs (Apache-2.0, based on HyperFrames) |
 
 ### Agent orchestration
 

@@ -38,6 +38,10 @@ def main() -> None:
             w34["habit_storage_key"] == "personal-corp.plan.W34.wealth.v1",
             "habit state must use a week-scoped key",
         )
+        require(
+            Path(str(w34["outcomes_file"])) == workspace / "retros" / "W34-outcomes.md",
+            "outcomes_file must default to retros/W{NN}-outcomes.md",
+        )
 
         html = MODULE.render(w34)
         require(html.count("<!-- daily:updated -->") == 1, "updated marker missing")
