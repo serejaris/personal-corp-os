@@ -1,65 +1,32 @@
 ---
 name: retro
-description: Ретро недели для штаба. Читает задачи всех отделов, собирает что сделано, что застряло и что повторяется, пишет tasks/retro-<ГГГГ>-W<NN>.md в штабе. Применять по «ретро», «что было за неделю», «итоги недели», «retro».
-disable-model-invocation: true
+description: "Lightweight Level-1 weekly retrospective for file-based Personal Corp workspaces (no GitHub required): review week's daily notes and commits, interview founder across work Areas, save WNN retro and next-week focus. Triggers: 'ретро', 'итоги недели', 'retro', 'weekly review'. For GitHub issues, 8-Area scorecard, and Phase 5.5 triage use weekly-retro."
 ---
 
-# Retro
+# Retro (Level 1 — Local Files)
 
-Запускается из штаба. Смотрит назад на неделю по задачам всех отделов.
+Fast weekly retrospective for file-based workspaces without GitHub.
+Need GitHub issue triage, 8-Area outcomes scorecard, or automated Phase 6 gate? Use `weekly-retro` instead.
+**Output language:** match user's language (natural Russian or English, never caveman prose).
 
-## Правило данных
+## Two Modes (Never Mix)
+Finish looking back (facts + lessons + next-week candidates) BEFORE planning next week. If user asks to plan early → list uncovered items, let user choose.
 
-Каждый запуск читает файлы задач заново. Своей копии задач не держи и неделю из памяти чата не восстанавливай. Файл ретро это срез со ссылками, источник правды остаётся в задачах отделов.
+## Workflow (4 Steps)
+1. **Gather week facts (parallel, silent):**
+   - Read week's `daily/YYYY-MM-DD.md` (or `tasks/W{NN}/*.md`), `reports/W{NN}-outcomes.md` if present, and `git log --oneline --since=...` across workspace repos.
+   - Summarize observed wins, stalled items, and open promises in ≤10 lines.
+2. **Short structured interview (1 question at a time, ≤2 lines each):**
+   - Ask only what files do NOT show: why stalled items moved/slipped, offline wins/calls, friction/what annoyed founder, energy/recovery (`Wealth`).
+   - Check all 8 Work Areas briefly: `Delivery`, `Sales`, `Systems`, `Content`, `People`, `Strategy`, `Research`, `Wealth`.
+   - Save every new fact immediately into `retros/W{NN}.md` (or `reports/W{NN}-retro.md`).
+3. **Compile `W{NN}` summary:**
+   - Start with plain-language week story (zero issue codes/jargon).
+   - Sections: `Done`, `Stalled / Carried`, `Area notes (8 Areas)`, `Lessons → concrete system changes`, `Candidates for next week`.
+4. **Wrap up:** show diff, ask before committing if git repo. Hand off candidates to `weekly-planning`.
 
-## Шаги
-
-1. Определи текущую ISO-неделю и её даты из системного времени. Если человек назвал другую неделю, возьми её.
-2. Прочитай файл правил штаба (`CLAUDE.md` или `AGENTS.md`). Найди строки, где лежат задачи отделов, например:
-   `Обучение: ../corp-learn. Задачи отдела лежат в ../corp-learn/tasks/.`
-3. Если таких строк нет, остановись. Скажи, что в правилах штаба не указано, где лежат задачи отделов, и предложи дописать по строке на отдел в формате выше. Пути не угадывай.
-4. Для каждого отдела прочитай его файл правил и задачи:
-   - локальные файлы: `tasks/*.md`, кроме `README.md` и `_template.md`;
-   - внешний источник (например GitHub Issues через `gh`): читай оттуда, если доступно;
-   - если источник недоступен, запомни отдел как «не прочитано» с причиной.
-5. Если задач нет ни в одном отделе, остановись: фактов для ретро недостаточно.
-6. Разложи задачи недели:
-   - «Сделано»: статус «принято», дата приёмки внутри недели;
-   - «Застряло»: заблокированные, просроченные, без движения всю неделю;
-   - «Снято»: снятые на этой неделе, с причиной.
-7. Найди повторы: один и тот же блокер, одинаковый тип работы или одно решение человека, которое ждут несколько задач. Повтор это минимум два случая, иначе не пиши.
-8. Запиши файл `tasks/retro-<ГГГГ>-W<NN>.md` в штабе. Если папки `tasks/` нет, создай её.
-
-## Файл ретро
-
-```markdown
-# Ретро <ГГГГ>-W<NN> · <дата начала>..<дата конца>
-
-## Сделано
-- <отдел> · <задача>: <результат> · [файл](../../corp-learn/tasks/<файл>.md)
-
-## Застряло
-- <отдел> · <задача>: <блокер или с какой даты стоит> · <ссылка>
-
-## Снято
-- <отдел> · <задача>: <причина> · <ссылка>
-
-## Повторяется
-- <что повторяется>: <ссылки на 2+ задачи>
-
-## Не прочитано
-- <отдел>: <причина>
-```
-
-Ссылки относительные от файла ретро. Факты отдельно от выводов. Пустые разделы не пиши.
-
-## Ответ в чат
-
-3-5 строк выводов по фактам недели, путь к файлу ретро и один вопрос человеку: что из застрявшего снять, упростить или продолжить.
-
-## Запрещено
-
-- менять статусы и содержимое задач отделов без решения человека;
-- скрывать застрявшее;
-- придумывать результаты, если в задаче нет ссылки или приёмки;
-- переходить к планированию следующей недели внутри ретро.
+## Stop Signals
+- Inventing numbers not present in files or user facts.
+- Giving recommendations before interview finishes.
+- Mixing retro and next-week scheduling silently.
+- Overwriting past daily logs (keep history intact).

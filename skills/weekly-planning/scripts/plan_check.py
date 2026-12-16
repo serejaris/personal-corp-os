@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+PLACEHOLDER_RE = re.compile(r"\b(?:TBD|TODO|PLACEHOLDER|FIXME)\b|\{\{[^}]+\}\}", re.I)
+PRIVATE_LEAK_RE = re.compile(
+    "/" + r"Users/[^/\s]+/|" + "~" + r"/Documents/|" + "PVT" + r"(?:I|SSF)?_"
+)
+
+CANONICAL_AREAS = (
+    ("Delivery", "Обучение и проведение"),
+    ("Sales", "Продажи, деньги и партнёрства"),
+    ("Systems", "Системы, агенты и операции"),
+    ("Content", "Контент и публичное знание"),
+    ("People", "Люди и обязательства"),
+    ("Strategy", "Продукт и стратегия"),
+    ("Research", "Ресёрч"),
+    ("Wealth", "Wealth"),
+)
+AREA_MAP = {
+    "delivery": "delivery",
+    "обучение и проведение": "delivery",
+    "sales": "sales",
+    "продажи, деньги и партнёрства": "sales",
+    "продажи, деньги и партнерства": "sales",
+    "systems": "systems",
+    "системы, агенты и операции": "systems",
+    "content": "content",
+    "контент и публичное знание": "content",
+    "people": "people",
+    "люди и обязательства": "people",
+    "strategy": "strategy",
+    "продукт и стратегия": "strategy",
+    "research": "research",
+    "ресёрч": "research",
+    "ресерч": "research",
+    "wealth": "wealth",
+}
+
+
+def split_md_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    return [cell.strip() for cell in s.split("|")]
+
+
+def parse_week(week_arg: str, year_arg: int | None) -> tuple[int, int, date, date]:
+    m = re.match(r"^[Ww]?(\d{1,2})$", week_arg.strip())
+    if not m:
+        raise SystemExit(f"Invalid --week: {week_arg}")
+    week = int(m.group(1))
+    year = year_arg or date.today().isocalendar()[0]
+    start = date.fromisocalendar(year, week, 1)
+    return year, week, start, start + timedelta(days=6)
+
+
+def scaffold_markdown(year: int, week: int, start: date, end: date, lang: str) -> str:
+    w_label = f"W{week:02d}"
+    if lang == "ru":
+        area_rows = "\n".join(f"| {ru} | <!-- цель области --> |" for _, ru in CANONICAL_AREAS)
+        return (
+            f"# Обещания недели {w_label} ({start.isoformat()}..{end.isoformat()}, {year})\n\n"
+            "## Outcomes\n\n"
+            "| ID | Обещание | Критерий проверки | Issues |\n"
+            "|---|---|---|---|\n"
+            "| O1 | <!-- измеримый итог --> | <!-- артефакт/Proof --> | #N |\n\n"
+            "## Цели Областей\n\n"
+            "| Область | Цель на неделю |\n"
+            "|---|---|\n"
+            f"{area_rows}\n\n"
+            "## Hard-block decisions\n\n"
+            "- <!-- что сознательно не берём на этой неделе -->\n\n"
+            "## Status\n\n"
+            "| ID | Статус | Доказательство | Заметки |\n"
+            "|---|---|---|---|\n"
+            "| O1 | pending | — | — |\n"
+        )
+    area_rows = "\n".join(f"| {en} | <!-- weekly area goal --> |" for en, _ in CANONICAL_AREAS)
+    return (
+        f"# Weekly Outcomes {w_label} ({start.isoformat()}..{end.isoformat()}, {year})\n\n"
+        "## Outcomes\n\n"
+        "| ID | Outcome | Check criteria | Issues |\n"
+        "|---|---|---|---|\n"
+        "| O1 | <!-- measurable result --> | <!-- proof/artifact --> | #N |\n\n"
+        "## Area Goals\n\n"
+        "| Area | Weekly goal |\n"
+        "|---|---|\n"
+        f"{area_rows}\n\n"
+        "## Hard-block decisions\n\n"
+        "- <!-- explicitly deferred work -->\n\n"
+        "## Status\n\n"
+        "| ID | Status | Evidence | Notes |\n"
+        "|---|---|---|---|\n"
+        "| O1 | pending | — | — |\n"
+    )
+
+
+def check_outcomes_file(path: Path) -> list[str]:
+    fails: list[str] = []
+    if not path.is_file():
+        return [f"Missing file: {path}"]
+    text = path.read_text(encoding="utf-8")
+    if PLACEHOLDER_RE.search(text):
+        fails.append("Unresolved placeholder found")
+    if "<!--" in text and "-->" in text:
+        fails.append("Unresolved HTML comment template marker found")
+    if PRIVATE_LEAK_RE.search(text):
+        fails.append("Private workspace path or internal Project ID detected")
+
+    section = ""
+    outcomes: list[str] = []
+    areas: list[str] = []
+    unknown_areas: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip().lower()
+            continue
+        if not line.strip().startswith("|") or re.match(r"^\|[\s:|-]+\|$", line.strip()):
+            continue
+        cells = split_md_row(line)
+        if not cells:
+            continue
+        first_low = cells[0].lower()
+        if first_low in ("id", "area", "область", "области"):
+            continue
+        if "outcome" in section or "обещан" in section:
+            if not re.match(r"^O\d+$", cells[0], re.I):
+                fails.append(f"Invalid outcome ID: {cells[0]!r}")
+            else:
+                outcomes.append(cells[0].upper())
+                if len(cells) < 2 or not cells[1] or cells[1] in ("-", "—"):
+                    fails.append(f"Empty outcome description for {cells[0]}")
+        elif "area" in section or "област" in section:
+            raw = cells[0].strip().strip("*` ")
+            canon = AREA_MAP.get(raw.lower())
+            if not canon:
+                unknown_areas.append(raw)
+            else:
+                areas.append(canon)
+                if len(cells) < 2 or not cells[1] or cells[1] in ("-", "—"):
+                    fails.append(f"Empty goal for area {raw}")
+
+    if not outcomes:
+        fails.append("No outcomes defined in ## Outcomes")
+    if len(outcomes) != len(set(outcomes)):
+        fails.append(f"Duplicate outcome IDs: {outcomes}")
+    if unknown_areas:
+        fails.append(f"Unknown work areas: {unknown_areas}")
+    if len(areas) != len(set(areas)):
+        fails.append(f"Duplicate work areas: {areas}")
+    missing = sorted(set(AREA_MAP.values()) - set(areas))
+    if missing:
+        fails.append(f"Missing canonical work areas ({len(missing)}): {', '.join(missing)}")
+    return fails
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Scaffold and validate 8-area weekly outcomes.")
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--scaffold", action="store_true")
+    mode.add_argument("--check", action="store_true")
+    p.add_argument("--week", required=True)
+    p.add_argument("--year", type=int)
+    p.add_argument("--file", required=True)
+    p.add_argument("--lang", choices=("en", "ru"), default="en")
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--json", action="store_true", dest="as_json")
+    return p
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    year, week, start, end = parse_week(args.week, args.year)
+    target = Path(args.file)
+    if args.scaffold:
+        if target.exists() and not args.force:
+            raise SystemExit(f"Refusing to overwrite existing file: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(scaffold_markdown(year, week, start, end, args.lang), encoding="utf-8")
+        print(target)
+        return 0
+
+    fails = check_outcomes_file(target)
+    ok = len(fails) == 0
+    if args.as_json:
+        print(json.dumps({"ok": ok, "week": f"W{week:02d}", "failures": fails}, ensure_ascii=False, indent=2))
+    else:
+        print(f"PLAN CHECK W{week:02d}: {'PASS' if ok else 'FAIL'} ({len(fails)} failures)")
+        for f in fails:
+            print(f"- {f}", file=sys.stderr)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

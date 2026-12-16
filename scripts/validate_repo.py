@@ -35,7 +35,10 @@ MANAGER_ALLOWED_FILES = {
     "references/titles.md",
     "references/w-labels.md",
     "references/write-mode.md",
+    "scripts/manager_fast.py",
 }
+
+CORE_PRIVACY_SKILLS = ("daily", "retro", "weekly-retro", "weekly-planning", "manager")
 
 
 def fail(message: str) -> None:
@@ -183,7 +186,6 @@ def validate_plugin_metadata() -> None:
 
 
 def validate_manager_privacy() -> None:
-    manager = ROOT / "skills" / "manager"
     patterns = (
         r"/Users/[^/\s]+/",
         r"~/Documents/",
@@ -192,20 +194,26 @@ def validate_manager_privacy() -> None:
         r"(?i)\bsereja" + r"ris\b",
         r"process-logs/",
     )
-    for path in manager.rglob("*"):
-        if not path.is_file():
+    for skill_name in CORE_PRIVACY_SKILLS:
+        skill_dir = ROOT / "skills" / skill_name
+        if not skill_dir.is_dir():
             continue
-        rel = path.relative_to(manager).as_posix()
-        if rel not in MANAGER_ALLOWED_FILES:
-            fail(f"skills/manager contains an unreviewed distribution file: {rel}")
-        if path.suffix == ".png":
-            continue
-        try:
-            text = read(path)
-        except UnicodeDecodeError:
-            fail(f"skills/manager/{rel} is not valid UTF-8 text")
-        if any(re.search(pattern, text) for pattern in patterns):
-            fail(f"{path.relative_to(ROOT)} contains workspace-specific distribution data")
+        for path in skill_dir.rglob("*"):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(skill_dir).as_posix()
+            if "__pycache__" in rel or path.suffix == ".pyc":
+                continue
+            if skill_name == "manager" and rel not in MANAGER_ALLOWED_FILES:
+                fail(f"skills/manager contains an unreviewed distribution file: {rel}")
+            if path.suffix == ".png":
+                continue
+            try:
+                text = read(path)
+            except UnicodeDecodeError:
+                fail(f"skills/{skill_name}/{rel} is not valid UTF-8 text")
+            if any(re.search(pattern, text) for pattern in patterns):
+                fail(f"{path.relative_to(ROOT)} contains workspace-specific distribution data")
 
 
 def main() -> None:
