@@ -280,6 +280,8 @@ Replace `cc-analytics` with any skill name from the table below.
 | [readme-generator](./skills/readme-generator/) | Human-focused README files with proper structure |
 | [claude-md-writer](./skills/claude-md-writer/) | Create and refactor the agent rules file following best practices |
 | [audit-agent-rules](./skills/audit-agent-rules/) | Audit AGENTS.md files and skill descriptions in a folder: report table, edits only after yes |
+| [seo-geo-content](./skills/seo-geo-content/) | Prepare a single-page search brief from a reader's question, check existing pages for overlap, and audit a finished draft |
+| [novaya-statya](./skills/novaya-statya/) | Turn an agreed brief into one verified site article, link it from the homepage, and check desktop and 390 px views in a browser |
 
 ### Operations
 
