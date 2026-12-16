@@ -10,7 +10,11 @@ Manager uses your local Manager Config for repositories and boards; the distribu
 
 > Personal Corp is a way to run a one-person company through AI agents: tasks out of your head, departments instead of one person's memory, a weekly retro instead of "I'll sort it out someday".
 
-This repo holds everything you need for that: the story of how the system works, templates for the HQ and a department, and the open skills for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and Codex.
+This repo holds everything you need for that: the story of how the system works, templates for the HQ and a department, and the open skills for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Codex, and other harnesses.
+
+**Start in one evening (Russian open guides):**
+- [Install Personal Corp from scratch](https://book.vibecoding.phd/personal-corp-start/): step-by-step open book chapter (any harness, Windows workarounds, fresh-chat check, Level 2 GitHub Issues).
+- [How an agent runs my tasks](https://sereja.tech/kak-agent-vedet-dela/): interactive walkthrough of passing a task across chats and harnesses.
 
 By [Ris](https://t.me/ris_ai) — AI development & vibecoding.
 
@@ -127,7 +131,7 @@ The rhythm answers the question that usually stays unanswered: when exactly does
 
 The same word gives a different result depending on the folder: "retro" inside a department means a slice of that department, "retro" in the HQ means a slice of the whole system. Folder rules win over general ones.
 
-Each generated department also includes a local `daily` skill. It refreshes the living `WNN-plan.html`: the whole ISO week stays visible, past days keep their facts, today is highlighted, future days remain the plan, and browser-only Wealth habits persist locally.
+The `daily` skill builds today's plan in `hq/tasks/YYYY-MM-DD.md` (works with local files and GitHub Issues). At Level 2, `weekly-planning` refreshes the living seven-day board `WNN-plan.html`: the whole ISO week stays visible, past days keep their facts, today is highlighted, future days remain the plan, and browser-only habits persist locally.
 
 ## Three levels of task tracking
 
@@ -152,14 +156,17 @@ Departments sit **next to the HQ, not inside it**. Every template file opens wit
 
 After two such weeks the department has its own memory, and part of the decisions stop going through you.
 
-## The four skills of the rhythm
+## Starter and weekly-rhythm skills
 
-| Skill | Link in the route | What it does |
-|-------|-------------------|--------------|
-| [corp-doctor](./skills/corp-doctor/) | Loop, department, task | Diagnose and repair the loop, add a department, route a task |
-| [manager](./skills/manager/) | Execution | Sync session work into task files or GitHub issues and answer "what about this task" |
-| [weekly-retro](./skills/weekly-retro/) | Pattern into memory | Facts, outcome scorecard, Area Interviews, and next-week Area goals |
-| [weekly-planning](./skills/weekly-planning/) | Priority | Outcomes, seven-day living plan, Area Explorer, clocks, and Wealth habits |
+For day one on local files (`tasks/`, no GitHub required), four skills are enough: [daily](./skills/daily/), [manager](./skills/manager/), [retro](./skills/retro/), and [corp-new](./skills/corp-new/). Once tasks move to GitHub Issues (Level 2), add the full weekly loop:
+
+| Skill | Level & link | What it does |
+|-------|--------------|--------------|
+| [corp-new](./skills/corp-new/) | Level 1 · Department | Creates a new local department next to HQ without GitHub (`AGENTS.md`, `CONTEXT.md`, `tasks/`) |
+| [corp-doctor](./skills/corp-doctor/) | Level 2 · Loop & GitHub | Diagnoses and repairs the loop, creates private department repos, configures `Manager Config`, routes issues |
+| [manager](./skills/manager/) | Level 1 & 2 · Execution | Syncs session work into task files or GitHub issues and answers "what about this task" |
+| [weekly-retro](./skills/weekly-retro/) | Level 2 · Pattern into memory | Facts, outcome scorecard, interviews, and next-week goals |
+| [weekly-planning](./skills/weekly-planning/) | Level 2 · Priority | Outcomes, seven-day living plan `WNN-plan.html`, time allocation |
 
 ## Where this leads
 
@@ -311,11 +318,10 @@ Custom statusline showing costs, context usage, and git branch with color-coded 
 
 ## Manual Installation
 
-Skills are plain folders. Copy the whole skill directory so optional references
-and examples are preserved:
+Skills are plain folders. Copy the whole skill directory so optional `references/`, `templates/`, and `examples/` are preserved. To share one skill folder across harnesses (Claude Code, Codex, OpenCode, Antigravity), keep originals in `.agents/skills/` (or `~/.agents/skills/` for personal skills) and symlink `.claude/skills -> ../.agents/skills` for Claude Code:
 
 ```bash
-cp -r skills/<name> ~/.claude/skills/
+cp -r skills/<name> hq/.agents/skills/
 ```
 
 ## Author

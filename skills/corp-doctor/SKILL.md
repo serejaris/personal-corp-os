@@ -5,8 +5,8 @@ description: >-
   or task routing: HQ files and agent rules, GitHub issue workflow, corp-* owner
   map, department repositories, or deciding which repo an issue belongs to.
   Triggers: "corp doctor", "почини контур", "заведи отдел", "куда положить
-  задачу", "настрой штаб", "проверь операционку". Replaces corp-init, corp-new
-  and task-routing.
+  задачу", "настрой штаб", "проверь операционку". Handles Level 2 GitHub setup,
+  repair, and routing (for local Level 1 departments without GitHub use corp-new).
 ---
 
 # Corp Doctor
