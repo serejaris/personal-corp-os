@@ -28,9 +28,20 @@ done | sort -u
 - Открыт отдел, и в его файле правил есть ссылка на штаб (`../<папка>`) — штаб берётся по ней.
 - Не нашлось — шаг 2.
 
-## 2. Штаба нет: поставить из agent-starter
+## 2. Штаба нет: поставить из шаблона
 
 Папка штаба по умолчанию — `~/Documents/GitHub/hq`, если есть `~/Documents/GitHub`; иначе спросить одной строкой, где держать репозитории. Путь только латиницей.
+
+Первый путь: скопировать шаблон `templates/hq/` из репозитория `personal-corp-os`. Человек заполняет `me.md`, дальше шаг 3.
+
+```sh
+ROOT=~/Documents/GitHub; HQ="$ROOT/hq"
+T=$(mktemp -d)
+git clone --depth 1 https://github.com/serejaris/personal-corp-os.git "$T"
+cp -R "$T/templates/hq" "$HQ"
+```
+
+Запасной путь, если человек просит готовый стартер со скиллом `hq`: agent-starter.
 
 ```sh
 ROOT=~/Documents/GitHub; HQ="$ROOT/hq"

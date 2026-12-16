@@ -108,9 +108,9 @@ description: >-
 | эксплуатация / инфраструктура | ops |
 | контент | marketing |
 
-### GitHub Projects integration
-Место на доске — инвариант (см. «Железные инварианты»). Объяви свои доски:
-- weekly_project: <number>          # общая доска «всё активное на этой неделе» по всем репозиториям
+### GitHub Projects integration (optional)
+Доска необязательна. Без `weekly_project` manager ведёт issues без доски и пропускает инварианты 4 и 5.
+- weekly_project (optional): <number>          # общая доска "всё активное на этой неделе" по всем репозиториям
 - weekly_project_owner: your-github-handle
 - status_field: Status              # поле single-select, в котором хранится колонка
 - status_in_progress: In progress   # имя (или id) опции активной колонки
