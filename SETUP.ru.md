@@ -12,7 +12,7 @@
 После каждого шага жди моего ответа. Если что-то сломалось, чини вместе со мной.
 ```
 
-Агента ещё нет? Начните с гайда [Как установить Claude Code](https://sereja.tech/blog/kak-ustanovit-claude-code/?utm_source=personal_corp_os&utm_medium=setup_guide&utm_campaign=pc4_launch&utm_content=claude_code).
+Агента ещё нет? Начните с гайда [Как установить Claude Code](https://sereja.tech/blog/kak-ustanovit-claude-code/?utm_source=personal_corp_os&utm_medium=setup_guide&utm_campaign=pc4_launch&utm_content=claude-code).
 
 ## 2. Проверьте git и GitHub
 
@@ -23,7 +23,7 @@ gh auth status
 
 - Обе команды ответили без ошибки: у вас Уровень 2, задачи можно вести в GitHub Issues.
 - `gh` нет или не хочется сейчас возиться с GitHub: берите Уровень 1. Задачи лежат в папке `tasks/` у вас на диске, GitHub для этого не нужен. Перейти на Уровень 2 можно позже.
-- Нет `git`: попросите агента поставить его. Это одна команда.
+- Нет `git`: попросите агента поставить его.
 
 ## 3. Поставьте штаб и скилл manager
 
@@ -45,7 +45,7 @@ codex plugin marketplace add serejaris/personal-corp-os
 codex plugin add personal-corp-os@personal-corp-os
 ```
 
-**Копия скилла.** Скопируйте папку [`skills/manager`](./skills/manager/) в `hq/skills/manager`. Подойдёт любой агент.
+**Копия скилла.** Скопируйте папку [`skills/manager`](./skills/manager/) в `hq/skills/manager` и добавьте строку `manager -> skills/manager/SKILL.md` в таблицу "Скиллы" в `hq/AGENTS.md`. Так агент увидит скилл без плагина. Подойдёт любой агент.
 
 ## 4. Проверьте, что всё работает
 
@@ -55,7 +55,7 @@ codex plugin add personal-corp-os@personal-corp-os
 Прочитай AGENTS.md и заведи первую задачу через manager.
 ```
 
-Появился файл в `tasks/` или issue на GitHub: вы готовы к практике.
+Появилась задача в `tasks.md` (или в `tasks/`) либо issue на GitHub: вы готовы к практике.
 
 ## Почитать, если захочется
 

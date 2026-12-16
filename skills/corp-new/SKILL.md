@@ -36,10 +36,14 @@ done | sort -u
 
 ```sh
 ROOT=~/Documents/GitHub; HQ="$ROOT/hq"
-T=$(mktemp -d)
+mkdir -p "$ROOT"; T=$(mktemp -d)
 git clone --depth 1 https://github.com/serejaris/personal-corp-os.git "$T"
-cp -R "$T/templates/hq" "$HQ"
+cp -R "$T/templates/hq" "$HQ"; mkdir -p "$HQ/stack"; rm -rf "$T"
 ```
+
+Харнес человека (`Claude Code`, `Codex` и т. д.) записать одной строкой в `$HQ/stack/harness.md`.
+
+Проверка для шаблона: в `$HQ` есть `AGENTS.md`, `CLAUDE.md`, `me.md`, `stack/harness.md`.
 
 Запасной путь, если человек просит готовый стартер со скиллом `hq`: agent-starter.
 
@@ -52,7 +56,7 @@ mkdir -p "$HQ/stack"
 
 Дальше в папке штаба пройти скилл `hq` этого штаба (`$HQ/.agents/skills/hq`): он определит харнес, поставит главный файл правил и `me.md`. Пустые правила штаба заполняются по образцу из шага 5 скилла `hq`, словами человека.
 
-Проверка: в `$HQ` есть `AGENTS.md` и `CLAUDE.md` (один из них симлинк на другой), `.agents/skills/hq`, `stack/harness.md`.
+Проверка для agent-starter: в `$HQ` есть `AGENTS.md` и `CLAUDE.md` (один из них симлинк на другой), `.agents/skills/hq`, `stack/harness.md`.
 
 ## 3. Имя отдела
 
