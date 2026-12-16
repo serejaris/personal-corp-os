@@ -7,7 +7,7 @@
 Откройте своего агента: Claude Code, Codex, Cursor или любой другой. Вставьте промпт:
 
 ```text
-Проведи меня по чек-листу https://github.com/serejaris/personal-corp-os/blob/main/SETUP.ru.md
+Проведи меня по чек-листу https://raw.githubusercontent.com/serejaris/personal-corp-os/main/SETUP.ru.md
 Сначала сам проверь, что у меня уже стоит. Потом веди по одному шагу.
 После каждого шага жди моего ответа. Если что-то сломалось, чини вместе со мной.
 ```
@@ -45,7 +45,7 @@ codex plugin marketplace add serejaris/personal-corp-os
 codex plugin add personal-corp-os@personal-corp-os
 ```
 
-**Копия скилла.** Скопируйте папку [`skills/manager`](./skills/manager/) в `hq/skills/manager` и добавьте строку `manager -> skills/manager/SKILL.md` в таблицу "Скиллы" в `hq/AGENTS.md`. Так агент увидит скилл без плагина. Подойдёт любой агент.
+**Копия скилла.** Скопируйте папку [`skills/manager`](./skills/manager/) в `hq/skills/manager` и добавьте строку `| задачи, синк сессии | skills/manager/SKILL.md |` в таблицу "Скиллы" в `hq/AGENTS.md`. Так агент увидит скилл без плагина. Подойдёт любой агент.
 
 ## 4. Проверьте, что всё работает
 
@@ -56,6 +56,8 @@ codex plugin add personal-corp-os@personal-corp-os
 ```
 
 Появилась задача в `tasks.md` (или в `tasks/`) либо issue на GitHub: вы готовы к практике.
+
+Для Уровня 2 папка штаба должна быть репозиторием на GitHub: `gh repo create hq --private --source=hq --push`, а в раздел "Очередь и задачи" файла `hq/AGENTS.md` добавьте строку "Задачи лежат в GitHub Issues этого репозитория".
 
 ## Почитать, если захочется
 
