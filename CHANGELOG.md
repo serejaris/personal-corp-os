@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-17
+
+### Removed
+- **BREAKING** — removed 10 overlapping, outdated, or superseded active skills from `skills/`: `gh-issues` (superseded by `manager`), `to-prd`, `to-issues` (use `matt-pocock` / `to-spec` & `to-tickets`), `claude-md-writer` (superseded by `audit-agent-rules`), `cc-analytics`, `readme-generator`, `meeting-copilot`, `art-director`, `html-draft`, and `claude-sessions-sync` (Refs #62).
+- **BREAKING** — removed standalone `skills/corp-new`; all local Level-1 department setup steps, ready templates (`templates/common`, `templates/corp-research`, `templates/corp-it`), harness symlink rules, and department-skill workflows now live inside `skills/corp-doctor` (Refs #62).
+
+### Changed
+- **Unified `corp-doctor` (merged `corp-new`):** handles both Level 1 local departments (no GitHub required, including `corp-research` and `corp-it` ready templates migrated to `skills/corp-doctor/templates/`) and Level 2 private GitHub repos, diagnosis, repair, task routing, and HQ bootstrap (Refs #62).
+- **Lean 15-skill Caveman-EN core:** compressed the remaining 9 active core `SKILL.md` files (`corp-doctor`, `audit-agent-rules`, `safe-public-release`, `idea`, `ceo-council`, `harness`, `use-haiku`, `benchmark`, `it-ram-doctor`) into terse Caveman-EN while keeping natural user-language output, Russian/English triggers, and all bundled scripts/templates/references intact. Total active plugin footprint drops from 34 skills (315.7 KB) to 15 core skills (72.8 KB, -76.9%) with 5,460 startup description characters (well within Codex's 8,000-char startup budget) (Refs #62).
+- **Docs, agents, manifests, and repo validator:** bumped Claude Code and Codex plugin manifests to `7.0.0`, cleaned stale keywords/descriptions, updated `README.md`, `README.ru.md`, `AGENTS.md`, `experimental/README.md`, and agents (`sereja-ris`, `matt-pocock`, `seo-reviewer`), and extended `scripts/validate_repo.py` with active-skill privacy checks across all 15 skills, dead `./skills/<name>/` README link checks, `experimental/README.md` sync checks, relative `SKILL.md` link checks, and nested `templates/**/SKILL.md` guards (Refs #62).
+
+### Moved to experimental
+- **BREAKING** — moved 8 specialized/niche skills out of the active plugin catalog (`skills/`) into `experimental/skills/` (copy manually into `~/.agents/skills/` or `~/.claude/skills/` if needed): `avatar`, `fable-ruki-agenty`, `make-3d`, `make-landing`, `reverse-any-video`, `sdlc-milestones`, `seo-audit`, and `tg-bot-ops` (Refs #62).
+
 ## [6.1.0] - 2026-12-17
 
 ### Added

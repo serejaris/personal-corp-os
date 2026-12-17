@@ -1,7 +1,7 @@
 {
   "name": "personal-corp-os",
-  "version": "6.1.0",
-  "description": "Personal Corp OS: run a one-person company through AI agents with a weekly rhythm, department repos, safe public releases, and open Claude Code and Codex skills",
+  "version": "7.0.0",
+  "description": "Personal Corp OS: run a one-person company through AI agents with 15 core skills covering the weekly rhythm, department setup, safe public releases, and open Claude Code and Codex workflows",
   "author": {
     "name": "Sereja Ris",
     "email": "ris@sereja.tech",
@@ -16,22 +16,22 @@
     "skills",
     "ai-agents",
     "agentic-workflows",
-    "product-ops",
     "business-ops",
+    "department-ops",
+    "corp-doctor",
+    "weekly-planning",
+    "retro",
     "safe-public-release",
     "open-source",
     "release-assurance",
     "security",
-    "telegram",
-    "media",
-    "art-direction",
-    "prd"
+    "benchmark"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Personal Corp OS",
-    "shortDescription": "Public skills for Personal Corp, AI operations, and safe releases.",
-    "longDescription": "A public collection of sanitized Claude Code and Codex skills for Personal Corp workflows, GitHub operations, safe public artifact releases, Telegram bot operations, media/art-direction workflows, and agent-assisted development.",
+    "shortDescription": "15 core skills for Personal Corp, weekly rhythm, and safe public releases.",
+    "longDescription": "A focused collection of 15 sanitized Claude Code and Codex skills for Personal Corp operations: daily/weekly rhythm, task management, department setup and repair, rule audits, strategic reviews, pipeline benchmarking, and safe public releases.",
     "developerName": "Sereja Ris",
     "category": "Productivity",
     "capabilities": [

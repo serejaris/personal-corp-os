@@ -40,6 +40,26 @@ MANAGER_ALLOWED_FILES = {
 
 CORE_PRIVACY_SKILLS = ("daily", "retro", "weekly-retro", "weekly-planning", "manager")
 
+STRICT_PRIVACY_PATTERNS = (
+    r"/Users/[^/\s]+/",
+    r"~/Documents/",
+    r"PVT(?:I|SSF)?_",
+    r"github\.com/(?!your-github-handle(?:/|$))[^/\s]+/",
+    r"(?i)\bsereja" + r"ris\b",
+    r"process-logs/",
+)
+
+ACTIVE_SKILL_PRIVACY_PATTERNS = (
+    r"/Users/[A-Za-z0-9._-]+/",
+    r"~/Documents/",
+    r"PVT(?:I|SSF)?_",
+    r"process-logs/",
+    r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{20,})\b",
+    r"\d{7,12}:[A-Za-z0-9_-]{25,}",
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"(?i)\bsereja" + r"ris/(?!(?:personal-corp-os(?:\.git)?|agent-starter(?:\.git)?|visual-grammar(?:\.git)?)(?=[/\s)`'\"#]|$))",
+)
+
 
 def fail(message: str) -> None:
     print(f"ERROR: {message}", file=sys.stderr)
@@ -57,13 +77,13 @@ def validate_json(path: Path) -> dict:
         fail(f"{path.relative_to(ROOT)} is invalid JSON: {exc}")
 
 
-def frontmatter(text: str, path: Path) -> str:
+def frontmatter(text: str, path: Path) -> tuple[str, str]:
     if not text.startswith("---\n"):
         fail(f"{path.relative_to(ROOT)} must start with YAML frontmatter")
     end = text.find("\n---\n", 4)
     if end == -1:
         fail(f"{path.relative_to(ROOT)} must close YAML frontmatter")
-    return text[4:end]
+    return text[4:end], text[end + 5 :]
 
 
 def validate_simple_frontmatter(block: str, path: Path) -> dict[str, str]:
@@ -93,6 +113,19 @@ def validate_simple_frontmatter(block: str, path: Path) -> dict[str, str]:
     return fields
 
 
+def find_broken_skill_links(body: str, skill_dir: Path) -> list[str]:
+    stripped = re.sub(r"```.*?```", "", body, flags=re.DOTALL)
+    stripped = re.sub(r"`[^`\n]+`", "", stripped)
+    broken: list[str] = []
+    for m in re.finditer(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]+)?\)", stripped):
+        target = m.group(1)
+        if target.startswith(("http://", "https://", "mailto:")):
+            continue
+        if not (skill_dir / target).exists():
+            broken.append(target)
+    return broken
+
+
 def validate_skills() -> list[str]:
     skills_dir = ROOT / "skills"
     skill_names = sorted(path.name for path in skills_dir.iterdir() if path.is_dir())
@@ -100,14 +133,36 @@ def validate_skills() -> list[str]:
         fail("skills/ must contain at least one skill")
 
     for name in skill_names:
-        skill_path = skills_dir / name / "SKILL.md"
+        skill_dir = skills_dir / name
+        skill_path = skill_dir / "SKILL.md"
         if not skill_path.exists():
             fail(f"skills/{name} is missing SKILL.md")
-        fields = validate_simple_frontmatter(frontmatter(read(skill_path), skill_path), skill_path)
+        fm_block, body = frontmatter(read(skill_path), skill_path)
+        fields = validate_simple_frontmatter(fm_block, skill_path)
         if fields["name"] != name:
             fail(f"{skill_path.relative_to(ROOT)} name must match its folder name")
+        broken = find_broken_skill_links(body, skill_dir)
+        if broken:
+            fail(f"{skill_path.relative_to(ROOT)} has broken relative links: {', '.join(broken)}")
+        templates_dir = skill_dir / "templates"
+        if templates_dir.is_dir():
+            for nested in templates_dir.rglob("SKILL.md"):
+                fail(
+                    f"{nested.relative_to(ROOT)} must be named SKILL.md.tmpl inside templates/ "
+                    "so plugin installers do not index template skills"
+                )
 
     return skill_names
+
+
+def find_dead_readme_skill_links(text: str, skill_names: list[str]) -> list[str]:
+    active = set(skill_names)
+    dead: list[str] = []
+    for m in re.finditer(r"(?:\./|tree/main/)skills/([A-Za-z0-9._-]+)", text):
+        ref = m.group(1)
+        if ref not in active and ref not in dead:
+            dead.append(ref)
+    return dead
 
 
 def validate_readme_skill_links(skill_names: list[str]) -> None:
@@ -118,6 +173,24 @@ def validate_readme_skill_links(skill_names: list[str]) -> None:
         for name in skill_names:
             if f"./skills/{name}/" not in text:
                 fail(f"{filename} does not link to skills/{name}/")
+        dead = find_dead_readme_skill_links(text, skill_names)
+        if dead:
+            fail(f"{filename} links to non-existent active skills: {', '.join(dead)}")
+
+    exp_dir = ROOT / "experimental" / "skills"
+    exp_readme = ROOT / "experimental" / "README.md"
+    if exp_dir.is_dir() and exp_readme.exists():
+        exp_names = sorted(p.name for p in exp_dir.iterdir() if p.is_dir())
+        exp_text = read(exp_readme)
+        for name in exp_names:
+            if not (exp_dir / name / "SKILL.md").exists():
+                fail(f"experimental/skills/{name} is missing SKILL.md")
+            if f"skills/{name}/" not in exp_text:
+                fail(f"experimental/README.md does not link to skills/{name}/")
+        for m in re.finditer(r"\(skills/([A-Za-z0-9._-]+)/\)", exp_text):
+            ref = m.group(1)
+            if ref not in exp_names:
+                fail(f"experimental/README.md links to missing experimental skill: {ref}")
 
 
 def validate_plugin_metadata() -> None:
@@ -185,19 +258,18 @@ def validate_plugin_metadata() -> None:
         fail(".claude-plugin/marketplace.json plugin version must match .codex-plugin/plugin.json")
 
 
-def validate_manager_privacy() -> None:
-    patterns = (
-        r"/Users/[^/\s]+/",
-        r"~/Documents/",
-        r"PVT(?:I|SSF)?_",
-        r"github\.com/(?!your-github-handle(?:/|$))[^/\s]+/",
-        r"(?i)\bsereja" + r"ris\b",
-        r"process-logs/",
-    )
-    for skill_name in CORE_PRIVACY_SKILLS:
+def check_skill_text_privacy(text: str, strict: bool = False) -> list[str]:
+    patterns = STRICT_PRIVACY_PATTERNS if strict else ACTIVE_SKILL_PRIVACY_PATTERNS
+    return [pattern for pattern in patterns if re.search(pattern, text)]
+
+
+def validate_all_skills_privacy(skill_names: list[str]) -> None:
+    strict_set = set(CORE_PRIVACY_SKILLS)
+    for skill_name in skill_names:
         skill_dir = ROOT / "skills" / skill_name
         if not skill_dir.is_dir():
             continue
+        is_strict = skill_name in strict_set
         for path in skill_dir.rglob("*"):
             if not path.is_file():
                 continue
@@ -212,7 +284,7 @@ def validate_manager_privacy() -> None:
                 text = read(path)
             except UnicodeDecodeError:
                 fail(f"skills/{skill_name}/{rel} is not valid UTF-8 text")
-            if any(re.search(pattern, text) for pattern in patterns):
+            if check_skill_text_privacy(text, strict=is_strict):
                 fail(f"{path.relative_to(ROOT)} contains workspace-specific distribution data")
 
 
@@ -220,7 +292,7 @@ def main() -> None:
     skill_names = validate_skills()
     validate_readme_skill_links(skill_names)
     validate_plugin_metadata()
-    validate_manager_privacy()
+    validate_all_skills_privacy(skill_names)
     print(f"OK: validated {len(skill_names)} skills and plugin metadata")
 
 

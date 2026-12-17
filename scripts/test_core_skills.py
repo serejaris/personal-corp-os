@@ -325,14 +325,42 @@ def test_plan_check() -> None:
         require(any("Private" in f for f in pc.check_outcomes_file(leaked, 2026, 52)), "private path leak must fail")
 
 
+def test_validate_repo_guards() -> None:
+    vr = load_module("scripts/validate_repo.py", "pcos_validate_repo")
+    for bad in (
+        "See " + "/" + "Users/alice/secret.md",
+        "Path " + "~" + "/Documents/hq",
+        "Repo " + "sereja" + "ris/hq#1",
+        "Repo https://github.com/" + "sereja" + "ris/personal-corp-os-private",
+        "Board PVT_kwDO123",
+        "Token github_pat_11ABCDEF0123456789_CANARY",
+        "https://api.telegram.org/bot123456789:AAH0123456789abcdef_CANARY1234567/getMe",
+        "-----BEGIN OPENSSH PRIVATE KEY-----",
+    ):
+        require(bool(vr.check_skill_text_privacy(bad, strict=False)), f"active skill guard missed: {bad!r}")
+    for ok in (
+        "git clone https://github.com/" + "sereja" + "ris/personal-corp-os.git",
+        "git clone https://github.com/" + "sereja" + "ris/agent-starter.git",
+        "See https://github.com/" + "sereja" + "ris/visual-grammar)",
+        "rg -n '(/Users/|/home/)' .",
+    ):
+        require(not vr.check_skill_text_privacy(ok, strict=False), f"active skill guard false positive: {ok!r}")
+    dead = vr.find_dead_readme_skill_links(
+        "[ok](./skills/daily/) [gone](./skills/ghost/) https://example.com/tree/main/skills/old-one",
+        ["daily", "manager"],
+    )
+    require(dead == ["ghost", "old-one"], f"dead readme link check wrong: {dead}")
+
+
 def main() -> None:
     test_zero_code_comments()
+    test_validate_repo_guards()
     test_unified_secret_redaction()
     test_manager_fast()
     test_daily_snapshot()
     test_retro_snapshot_and_gate()
     test_plan_check()
-    print("OK: core skills tests passed (redaction, CLI flags, GraphQL errors, ISO W53/W01, retro_gate, plan_check, 0 comments)")
+    print("OK: core skills tests passed (redaction, CLI flags, GraphQL errors, ISO W53/W01, retro_gate, plan_check, validate_repo guards, 0 comments)")
 
 
 if __name__ == "__main__":

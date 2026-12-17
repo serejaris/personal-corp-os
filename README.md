@@ -158,12 +158,11 @@ After two such weeks the department has its own memory, and part of the decision
 
 ## Starter and weekly-rhythm skills
 
-For day one on local files (`tasks/`, no GitHub required), four skills are enough: [daily](./skills/daily/), [manager](./skills/manager/), [retro](./skills/retro/), and [corp-new](./skills/corp-new/). Once tasks move to GitHub Issues (Level 2), add the full weekly loop:
+For day one on local files (`tasks/`, no GitHub required), four skills are enough: [daily](./skills/daily/), [manager](./skills/manager/), [retro](./skills/retro/), and [corp-doctor](./skills/corp-doctor/). Once tasks move to GitHub Issues (Level 2), add the full weekly loop:
 
 | Skill | Level & link | What it does |
 |-------|--------------|--------------|
-| [corp-new](./skills/corp-new/) | Level 1 · Department | Creates a new local department next to HQ without GitHub (`AGENTS.md`, `CONTEXT.md`, `tasks/`) |
-| [corp-doctor](./skills/corp-doctor/) | Level 2 · Loop & GitHub | Diagnoses and repairs the loop, creates private department repos, configures `Manager Config`, routes issues |
+| [corp-doctor](./skills/corp-doctor/) | Level 1 & 2 · Loop & Departments | Diagnoses and repairs HQ/departments, creates local or private GitHub `corp-*` departments (with ready `corp-research` and `corp-it` templates), routes issues |
 | [manager](./skills/manager/) | Level 1 & 2 · Execution | Syncs session work into task files or GitHub issues and answers "what about this task" |
 | [weekly-retro](./skills/weekly-retro/) | Level 2 · Pattern into memory | Facts, outcome scorecard, interviews, and next-week goals |
 | [weekly-planning](./skills/weekly-planning/) | Level 2 · Priority | Outcomes, seven-day living plan `WNN-plan.html`, time allocation |
@@ -222,76 +221,51 @@ The repository was named `personal-corp-skills` until 2026-08-06. GitHub redirec
 
 Use this when you want one skill folder instead of the whole plugin:
 
-> Install this skill: `https://github.com/serejaris/personal-corp-os/tree/main/skills/cc-analytics`
+> Install this skill: `https://github.com/serejaris/personal-corp-os/tree/main/skills/daily`
 
-Replace `cc-analytics` with any skill name from the table below.
+Replace `daily` with any skill name from the table below.
 
 
-## All skills
+## Core skills (15 active)
 
 ### System rhythm
 
 | Skill | What it does |
 |---|---|
-| [corp-doctor](./skills/corp-doctor/) | One entry point to the loop: diagnose, repair, new department, task routing |
-| [manager](./skills/manager/) | HQ tasks: writes session results to the task file or GitHub issue, answers "what about this task" |
-| [weekly-retro](./skills/weekly-retro/) | Weekly retro: facts, scorecard, Area Interviews, and proposed Area goals |
-| [weekly-planning](./skills/weekly-planning/) | Prioritized outcomes plus a living full-week view refreshed by department daily |
-| [daily](./skills/daily/) | HQ daily focus: open tasks from all departments in a day file `tasks/YYYY-MM-DD.md` |
-| [retro](./skills/retro/) | HQ weekly retro: done, stuck, and repeats across all departments in `tasks/retro-YYYY-WNN.md` |
+| [corp-doctor](./skills/corp-doctor/) | One entry point to the loop: diagnose, repair, create local or GitHub departments (`corp-research` / `corp-it` templates included), route tasks, bootstrap HQ |
+| [manager](./skills/manager/) | HQ tasks: writes session results to local task files or GitHub issues (fast batched GraphQL), answers "what about this task" |
+| [weekly-retro](./skills/weekly-retro/) | Weekly retro: batched facts, 8-Area outcome scorecard, Area Interviews, release gate, and next-week goals |
+| [weekly-planning](./skills/weekly-planning/) | Prioritized outcomes across 8 Work Areas plus a living full-week HTML plan refreshed by `daily` |
+| [daily](./skills/daily/) | HQ daily focus: batched open tasks from all departments in `tasks/YYYY-MM-DD.md` |
+| [retro](./skills/retro/) | HQ weekly retro (Level 1): done, stuck, and repeats across all local departments in `tasks/retro-YYYY-WNN.md` |
 
 ### From intent to tasks
 
 | Skill | What it does |
 |---|---|
-| [idea](./skills/idea/) | Capture one voiced idea into a provenance-tracked folder with index dedup |
+| [idea](./skills/idea/) | Capture one voiced idea into a provenance-tracked folder with semantic index dedup |
 | [grill-me](./skills/grill-me/) | One question at a time until the plan is actually clear |
 | [harness](./skills/harness/) | One header sets the agent's mode: role, subagent model, effort, subagent limit |
-| [avatar](./skills/avatar/) | Your agent's robot: the model builds its head, the robot is saved in the HQ and opens as a page; joins the Personal Corp live class by link |
-| [corp-new](./skills/corp-new/) | Create a new HQ department: rules, skills and tasks folders, two-way link with the HQ; a private repo only if you ask |
-| [to-prd](./skills/to-prd/) | Synthesize the conversation into `PRD.md` with no new interview |
-| [to-issues](./skills/to-issues/) | Split a PRD into vertical `tasks/NN-slug.md` slices with acceptance criteria |
-| [gh-issues](./skills/gh-issues/) | Manage GitHub Issues through the CLI with session context |
 
-### Design and media
+### Agent orchestration and rules
 
 | Skill | What it does |
 |---|---|
-| [art-director](./skills/art-director/) | Iterative visual style search with a process log and a decision graph |
-| [html-draft](./skills/html-draft/) | One technical diagram in flat blueprint style: architecture, flows |
-| [make-landing](./skills/make-landing/) | Reference-led design variants: frozen concepts, gallery, human choice and a second round |
-| [make-3d](./skills/make-3d/) | 3D variants in scene copies, matching image sheets, human choice and transfer to the canon |
-| [reverse-any-video](./skills/reverse-any-video/) | Rebuild any video frame by frame as an editable HyperFrames project, locally and offline (Apache-2.0, based on HyperFrames) |
-
-### Agent orchestration
-
-| Skill | What it does |
-|---|---|
-| [ceo-council](./skills/ceo-council/) | Parallel subagents as C-level experts for strategic analysis |
-| [fable-ruki-agenty](./skills/fable-ruki-agenty/) | Manual orchestration mode: specs into issues, execution to subagents |
-| [use-haiku](./skills/use-haiku/) | Hand scouting, log reading, status checks and test runs to a Claude Haiku 5.5 subagent in Claude Code, and write it a brief it follows |
-| [sdlc-milestones](./skills/sdlc-milestones/) | Milestones from the Anthropic AI-Native SDLC Playbook: six stages, a committed artifact (intent, spec, plan, PR) and a human gate at each, plus a status script |
-| [seo-audit](./skills/seo-audit/) | SEO audit with cross-checking: several auditors on one prompt, two blind critics verify every finding on the live site, fixes ship as three PRs with a change log |
-
-### Docs and rules
-
-| Skill | What it does |
-|---|---|
-| [readme-generator](./skills/readme-generator/) | Human-focused README files with proper structure |
-| [claude-md-writer](./skills/claude-md-writer/) | Create and refactor the agent rules file following best practices |
-| [audit-agent-rules](./skills/audit-agent-rules/) | Audit AGENTS.md files and skill descriptions in a folder: report table, edits only after yes |
+| [ceo-council](./skills/ceo-council/) | Parallel subagents as real published experts for independent strategic analysis with persistent roster |
+| [use-haiku](./skills/use-haiku/) | Hand scouting, log reading, status checks, and test runs to a Claude Haiku 5.5 subagent in Claude Code with a tight brief |
+| [audit-agent-rules](./skills/audit-agent-rules/) | Audit `AGENTS.md` files and startup skill descriptions against Codex/Claude budgets; edit only after approval |
 
 ### Operations
 
 | Skill | What it does |
 |---|---|
-| [meeting-copilot](./skills/meeting-copilot/) | Live meeting dashboard: prepare, update from transcript, close with decisions |
-| [cc-analytics](./skills/cc-analytics/) | HTML report of Claude Code usage statistics |
-| [benchmark](./skills/benchmark/) | Measure pipeline variants (ASR engine, notes model, judge) in an isolated container: time, cost per hour with dated prices, quality |
-| [safe-public-release](./skills/safe-public-release/) | Provenance, licensing, allowlist, and fresh-clone checks before publishing |
-| [tg-bot-ops](./skills/tg-bot-ops/) | Operations playbook for Telegram bots and agent gateways |
-| [claude-sessions-sync](./skills/claude-sessions-sync/) | Sync Claude Code session records between two Anthropic accounts in the desktop app (macOS) when you switch for usage limits |
-| [it-ram-doctor](./skills/it-ram-doctor/) | Find and kill process tails holding memory: idle Claude Code sessions, closed-app leftovers, orphans; swap and pressure before and after |
+| [benchmark](./skills/benchmark/) | Measure pipeline variants (ASR engine, notes LLM, judge) in an isolated container: time, dated cost per hour, quality |
+| [safe-public-release](./skills/safe-public-release/) | Allowlist-first provenance, license, security/privacy, and fresh-clone verification before publishing |
+| [it-ram-doctor](./skills/it-ram-doctor/) | Find and kill process tails holding memory: idle Claude Code sessions, closed-app leftovers, orphans; pressure and RSS before/after |
+
+### Experimental and optional packs
+
+Nine specialized or trial skills (`avatar`, `daily-retro`, `fable-ruki-agenty`, `make-3d`, `make-landing`, `reverse-any-video`, `sdlc-milestones`, `seo-audit`, `tg-bot-ops`) live in [`experimental/README.md`](./experimental/README.md) outside the active plugin skill budget. Copy any folder into `~/.agents/skills/` or `~/.claude/skills/` when needed.
 
 ## Agents
 

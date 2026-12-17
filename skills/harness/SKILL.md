@@ -1,52 +1,33 @@
 ---
 name: harness
-description: Режим управления агентом одной шапкой в начале сообщения — роль (оркестратор, исполнитель, критик), модель субагентов, эффорт и лимит субагентов. Триггеры — "/harness", шапка с полями "режим:", "модель:", "эффорт:", "макс:". Применяется до конца сессии или до новой шапки.
+description: "Set agent working mode for the session via a 4-line header: role (executor, orchestrator, critic), subagent model, effort, and max parallel subagents. Triggers: '/harness', header with fields 'режим:', 'модель:', 'эффорт:', 'макс:' (or English mode/model/effort/max)."
 ---
 
-# /harness — режим работы агента
+# /harness — Agent Working Mode
 
-Человек задаёт, как агент работает в этой сессии, шапкой из четырёх строк. Модель каждый ставит свою: ту, что есть в его подписке и харнесе.
-
-```
+User configures session behavior via a 4-line header (omit any field for default; user supplies their own available model):
+```text
 /harness
 режим: оркестратор, критик
-модель: <модель>
+модель: <model>
 эффорт: низкий
 макс: 3 субагента
 ```
+**Output language:** match user's language (natural Russian or English, never caveman prose).
 
-Любую строку можно пропустить — тогда действует значение по умолчанию.
+## Fields
+- **режим / mode** (comma-separated):
+  - `исполнитель` / `executor` (default): executes work directly.
+  - `оркестратор` / `orchestrator`: plans, splits tasks, delegates to subagents, integrates results; does NOT edit files directly.
+  - `критик` / `critic`: independently inspects files, screenshots, and checks before handoff; names what is unfinished.
+  - Combined (`оркестратор, критик`): delegates execution and verifies output before reporting.
+- **модель / model:** subagent model (default: current session model). Pass explicitly on every subagent call. If unavailable or subagents unsupported in current harness → state in 1 line and execute directly.
+- **эффорт / effort:** `низкий`/`low` (terse, minimal extra checks, no side research), `средний`/`medium` (default: standard verification), `высокий`/`high` (deep research, alternatives, full per-step verification). Set harness reasoning effort if supported; otherwise match behavior.
+- **макс / max:** concurrent subagents (default `3`; max `2` touching overlapping areas on one project — give each a disjoint file zone).
 
-## Поля
-
-**режим** — одна или несколько ролей через запятую:
-
-| Роль | Что делает агент |
-|---|---|
-| исполнитель (по умолчанию) | делает работу сам |
-| оркестратор | сам только планирует, режет работу на задачи, отдаёт их субагентам, собирает результат; файлы сам не правит |
-| критик | перед тем как отдать результат человеку, проверяет его: открывает файлы, смотрит снимки, прогоняет проверки; называет, что не сделано |
-
-«оркестратор, критик» — агент раздаёт работу субагентам и сам принимает её перед показом человеку.
-
-**модель** — модель для субагентов. По умолчанию — модель текущей сессии; каждый ставит свою. Передавать её явно при каждом запуске субагента. Если в харнесе нет такой модели или субагентов — сказать об этом одной строкой и работать самому.
-
-**эффорт** — глубина работы:
-
-| Эффорт | Как работает агент |
-|---|---|
-| низкий | короткие ответы, минимум проверок сверх необходимого, без исследований по сторонам |
-| средний (по умолчанию) | обычная работа: проверка результата перед сдачей |
-| высокий | тщательно: исследование, варианты, полная проверка каждого шага |
-
-Если харнес умеет выставлять эффорт модели (reasoning effort) — выставить; иначе держать глубину работы по таблице.
-
-**макс** — сколько субагентов одновременно (по умолчанию 3). На одном проекте — не больше двух в одних файлах: у каждого своя зона, иначе они перетирают работу друг друга.
-
-## Как применять
-
-1. В начале ответа одной строкой подтвердить режим: `режим: оркестратор, критик · модель: … · эффорт: низкий · макс: 3`.
-2. Держать режим до конца сессии или до новой шапки `/harness`.
-3. Оркестратор: каждому субагенту — одна задача, своя зона файлов, критерий готовности; ждать уведомлений о завершении, а не опрашивать циклами.
-4. Критик: не пересказывать отчёт субагента как факт — сверить с файлами и снимками; расхождения назвать человеку.
-5. Оценок времени работы агентов не давать — вместо них порядок шагов и чем проверяется результат.
+## Execution Rules
+1. Confirm active mode on line 1 of reply: `режим: ... · модель: ... · эффорт: ... · макс: ...`.
+2. Persist mode until session end or a new `/harness` header.
+3. Orchestrator: give each subagent 1 task, disjoint file zone, and done criterion; wait for completion notifications instead of polling loops.
+4. Critic: never repeat subagent claims as fact — verify files/outputs directly and report discrepancies.
+5. Never estimate agent wall-clock time; state step order and verification check instead.
