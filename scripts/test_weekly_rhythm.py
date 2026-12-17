@@ -45,11 +45,13 @@ def main() -> None:
         require(html.count("<!-- daily:day-slice -->") == 1, "compat marker missing")
         require(html.count('data-day="2026-08-') == 7, "render must contain seven days")
         require(html.count("data-habit=") == 14, "render must contain fourteen habits")
+        for area_id in ("delivery", "sales", "systems", "content", "people", "strategy", "research", "wealth"):
+            require(f"{area_id}:" in html, f"missing canonical work area {area_id}")
         private_home = "/" + "Users/"
         private_prefix = "corp" + "-"
         require(private_home not in html and private_prefix not in html, "private paths leaked")
 
-    print("OK: weekly rhythm W34/W35/W53, seven days, 14 habits, public boundary")
+    print("OK: weekly rhythm W34/W35/W53, seven days, 8 areas, 14 habits, public boundary")
 
 
 if __name__ == "__main__":

@@ -1,267 +1,65 @@
 ---
 name: weekly-planning
-description: Use when the user is transitioning from a completed retro into a weekly plan, choosing weekly outcomes, scheduling a full ISO week, or asking for "план на неделю", "weekly planning", priorities, capacity, or outcomes.
+description: "Plan an ISO week after retro: check entry gates, map calendar load, align all 8 Work Areas, lock 3-5 outcomes in W{NN}-outcomes.md, scaffold living weekly HTML plan, and validate with plan_check.py. Triggers: 'план на неделю', 'планирование', 'weekly plan', 'WNN plan', 'outcomes'."
 ---
 
 # Weekly Planning
 
-## Overview
+Plan upcoming ISO week `W{NN}` after closed `W{NN-1}` retro. Keeps a single living weekly HTML page (`scripts/living_week.py`) + validated 8-Area contract (`scripts/plan_check.py`).
+**Output language:** match user's language (natural Russian or English, never caveman prose).
 
-Turn retro findings + existing backlog into a prioritized week with clear outcomes, issues in correct repos, and delegation matrix (founder vs agent).
+## Setup (in project `AGENTS.md` / `CLAUDE.md`)
+Configure: `owner` (optional GitHub), `reports_dir` (default `reports`), task-to-repo routing, optional opt-in Project board (default none), and the **8 Work Areas**:
+1. `delivery` — Delivery (`Обучение и проведение`)
+2. `sales` — Sales (`Продажи, деньги и партнёрства`)
+3. `systems` — Systems (`Системы, агенты и операции`)
+4. `content` — Content (`Контент и публичное знание`)
+5. `people` — People (`Люди и обязательства`)
+6. `strategy` — Strategy (`Продукт и стратегия`)
+7. `research` — Research (`Ресёрч`)
+8. `wealth` — Wealth (`Wealth` — daily `sport` + `reflection` habits, 14/week)
 
-## When to Use
+## Iron Rules
+- **#0 `Planning ≠ Execution`:** do not execute week tasks or edit production code during planning — approve plan, write outcomes/issues, publish week first.
+- **#1 All 8 Work Areas mandatory:** every weekly outcomes file and living plan covers all 8 Areas (never omit `Research` or `Wealth`).
+- **#2 Entry gates:** warn/block if prior retro `W{NN-1}` left open `W{NN-1}` issues or pipeline snapshot is stale (`>7d`).
+- **#3 People & proposal discipline:** verify latest direct comms/CRM before promising client outcomes; add commercial proposals to outcomes ONLY on explicit buyer signal.
+- **#4 Live-load cap:** `≥5` live events in calendar = overload week → block backlog debt and new experiments beyond paid delivery + top revenue lever.
+- **#5 Realistic time math:** every agent-delegated outcome costs `≥1h` founder time (brief + review), never `0h`. Verify every deadline date against actual calendar dates before committing.
+- **#6 Public/privacy boundary:** never hardcode private local paths, internal Project IDs, secrets, or private DMs in shared templates or public repos.
 
-- After weekly retro is complete
-- Monday/Tuesday when planning the week
-- When user says "план на неделю", "приоритизация", "что делаем"
+## Workflow (5 Steps)
 
-## Iron Rule: Planning Is Not Execution
-
-Weekly planning creates a plan. It does not execute the plan.
-
-Allowed during planning:
-- Gather context needed to choose outcomes
-- Read calendars, issues, project boards, CRM/backlog files, and recent notes
-- Draft outcomes, issue proposals, and board updates
-
-Not allowed during planning:
-- Start implementation work for a chosen outcome
-- Create deliverables, briefs, proposals, content, code, or production changes
-- Spawn executor agents for work that belongs to the coming week
-
-If the user asks to "do this now" while planning, finish or pause planning first, then handle that as a separate execution task.
-
-## Process
-
-```dot
-digraph planning {
-  rankdir=TB;
-  node [shape=box];
-
-  collect [label="1. Collect all tasks"];
-  calendar [label="2. Map calendar"];
-  group [label="3. Group by surface"];
-  eisenhower [label="4. Eisenhower split"];
-  outcomes [label="5. Choose outcomes"];
-  issues [label="6. Create issues\nin correct repos"];
-  board [label="7. Add to board\nwith W{NN} label"];
-  page [label="8. Create living\nweekly plan"];
-
-  collect -> calendar -> group -> eisenhower -> outcomes -> issues -> board -> page;
-}
-```
-
-### 1. Collect all tasks
-
-Sources to scan:
-- Retro backlog (label `retro:W{NN-1}`)
-- Open issues across ALL repos: `gh search issues --owner $YOUR_OWNER --state open`
-- GitHub Projects for active initiatives
-- Calendar events (meetings, lectures, mentoring)
-- User input (new tasks from interview)
-
-### 2. Map calendar
-
-Read known sources before asking the user. Use calendar, existing issues, project boards, and planning files to establish:
-- Today's date
-- Planned week start/end
-- Fixed events
-- Known deadlines
-- Available capacity
-
-Ask only for facts that are not recoverable from sources, one question at a time.
-
-IMPORTANT: Verify dates before writing outcomes. Do not create deadlines in the past. If the deadline is today, include a time boundary such as "by EOD".
-
-### 3. Group by surface
-
-Group tasks by where work happens. Use the repos and task routing defined in `AGENTS.md` / `CLAUDE.md` config (set up by `corp-init`).
-
-Example surfaces:
-
-| Surface | Description |
-|---------|-------------|
-| Product delivery | Main product/service repos |
-| Sales/pipeline | CRM, sales tooling |
-| Content | Blog, videos, social media |
-| Strategy | Planning, cross-cutting decisions |
-| Infrastructure | Internal tools, automation |
-
-### 4. Eisenhower split with delegation
-
-For each task, classify:
-
-| | Urgent | Not Urgent |
-|---|--------|-----------|
-| **Important** | Founder does TODAY | Founder schedules this week |
-| **Not Important** | Agent does async | Parking lot / drop |
-
-Key question per task: "Does this require founder judgment, or can an agent execute it from the issue description?"
-
-### 5. Choose outcomes
-
-Outcomes = results, not tasks. Format: "By Friday, X is true."
-
-Rules:
-- NOT limited to 3 — as many as realistic
-- Each outcome has a measurable check
-- Include both founder-only and agent-delegated work
-- Include B2B/sales if there are active deals — these are outcomes, not bonuses
-- Outcomes are commitments chosen with the user, not a silent reconstruction from the backlog
-- Use the backlog as input, then ask the user to choose or edit outcome options
-
-Example:
-```
-Outcome: New feature launched
-Check: deployed to production, 0 critical bugs by Friday
-Founder: final UX decisions, announcement copy
-Agent: implementation, tests, deploy script
-```
-
-### 6. Create issues in CORRECT repos
-
-CRITICAL: Issue lives where the work happens. Use the task routing from your `CLAUDE.md` config.
-
-```
-Issue about backend bug → backend repo
-Issue about marketing → marketing repo
-Issue about content → content repo
-Issue about strategy → main planning repo
-```
-
-Before creating any issue:
-1. VERIFY current state (check existing issues, files, data)
-2. PROPOSE to user
-3. CREATE only after verification
-
-Label every issue: `W{NN}` + optionally `retro:W{NN-1}` if from retro.
-
-### 7. Add to unified board
-
-All W{NN} issues → your GitHub Project (from `CLAUDE.md` config: `project_id` and `owner`).
-
-Create or use view "W{NN}" filtered by label.
-
+### 1. Resolve Week Context & Gather Inputs (Parallel)
 ```bash
-# Add to project (use project_id and owner from your config)
-gh project item-add $PROJECT_ID --owner $YOUR_OWNER --url $ISSUE_URL
-
-# Verify
-gh search issues --owner $YOUR_OWNER --label "W{NN}" --state open
+python3 skills/weekly-planning/scripts/living_week.py context --workspace . --reports-dir reports --json
 ```
+Read in parallel: prior retro `W{NN-1}.md` + `W{NN-1}-outcomes.md`, monthly plan / OKR file if present, calendar events for `W{NN}` + `W{NN+1}` (D-7 prep + count live events for ≥5 overload rule), and open GitHub `W{NN-1}`/`W{NN}` issues (via `skills/manager/scripts/manager_fast.py search` if Level 2).
 
-### 8. Create the living weekly plan
+### 2. Draft 3 Plan Options & Interview Founder
+Present compact week slice (calendar load, D-7 prep, carry-over, top money lever) + **3 clear options** (e.g. Focused / Balanced / Stretch) with explicit trade-offs and 1 recommendation.
+Lock:
+- **3–5 measurable outcomes** (`O1..O5`) with verifiable check criteria, real deadline dates, and owner issues.
+- **All 8 Area goals** (including `Research` and `Wealth`).
+- **Hard-block decisions** (what is explicitly deferred).
+- **Founder hour cap** against real free calendar slots.
 
-Resolve the ISO week from the current local date. Never hardcode `W34` or copy the previous filename.
-
+### 3. Scaffold & Fill `W{NN}-outcomes.md`
 ```bash
-python3 skills/weekly-planning/scripts/living_week.py context --workspace . --json
-python3 skills/weekly-planning/scripts/living_week.py create --workspace .
+python3 skills/weekly-planning/scripts/plan_check.py --scaffold --week W{NN} --year YYYY --file reports/W{NN}-outcomes.md --lang en
 ```
+Use `--lang ru` for Russian workspaces. Fill `## Outcomes` (real criteria + real issue refs, never `#N`), `## Area Goals` / `## Цели Областей` (exact 8 rows), `## Hard-block decisions`, and `## Status` (`pending` per outcome ID until retro).
 
-The generator creates `reports/WNN-plan.html`. Before presenting it:
-
-1. Remove every element with `data-placeholder="true"`.
-2. Populate all seven day columns with accepted work; every task card has one `data-area`.
-3. Keep exactly one pair of `daily:updated`, `daily:kanban`, and hidden `daily:day-slice` markers. The local `daily` skill may replace only these marked regions.
-4. Mark past days as closed with the tasks and facts that actually happened. Highlight the current day. Keep future days as plan.
-5. Configure the three display time zones and the seven work Areas in the page script. Card color comes from Area metadata.
-6. Put the goal captured during retro/planning into each Area definition. The Area Explorer derives cards from the weekly board; it never stores a second task list.
-7. Keep Wealth as the recovery Area or rename it in config. Its daily habit checkboxes use a week-scoped localStorage key and must not be overwritten by agents.
-
-The HTML page is a mutable view. Issues/task records and `WNN-outcomes.md` remain sources of truth. Daily updates preserve the full ISO week and mutate only the marked regions.
-
-## Red Flags — STOP
-
-- Creating all issues in one repo → WRONG, route to correct repo per config
-- Creating issue without checking current state → VERIFY FIRST
-- Claiming status without checking actual data → VERIFY
-- Planning 40h of productive work → budget 60% capacity
-- Skipping calendar mapping → leads to conflicts
-- Mixing "task" with "outcome" → outcome = result by Friday
-- Doing execution work inside planning → finish planning first, execute separately
-- Asking the user for facts that are already available in sources → read sources first
-- Writing deadlines without checking the actual date → verify current date and week range
-- Replacing the entire plan during daily update → mutate only the marker regions and preserve browser habit state
-- Copying last week's filename or localStorage key → resolve the current ISO week with the generator
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| All issues in one repo | Route to where work happens |
-| Issue created without verification | Check issues + files + data first |
-| Outcomes = task list | Rewrite as "by Friday, X is true" |
-| Ignoring B2B as "bonus" | Active deals with money = outcomes |
-| Publishing paid content publicly | Paid content stays in paid repos |
-| Assuming data without checking | Verify with `gh issue list` + actual files |
-| Fixed 3 outcomes limit | As many outcomes as realistic |
-| Executing tasks during planning | Capture as outcomes/issues, execute after planning |
-| Asking instead of reading | Check source systems first, ask only for missing facts |
-
-## Integration with weekly-retro
-
-This skill runs AFTER `weekly-retro`. Expected inputs:
-- Retro summary with what worked / didn't
-- Issues created during retro (label `retro:W{NN-1}`)
-- Lessons learned and playbook updates
-- New tasks from retro interview
-
-## Setup
-
-This skill reads config from your project's `AGENTS.md` / `CLAUDE.md`. Run `corp-doctor` first to generate or repair the config block, or add manually:
-
-```markdown
-## Agent Operations Config
-
-### Repos (scanned during retro/planning)
-repos:
-  - owner/repo-1    # what it does
-  - owner/repo-2    # what it does
-
-### GitHub Project
-project_id: N
-owner: your-github-handle
-
-### Task Routing
-routing:
-  - pattern: "backend, bugs"
-    repo: owner/backend-repo
-  - pattern: "content, marketing"
-    repo: owner/content-repo
-  - pattern: "strategy, cross-cutting"
-    repo: owner/main-repo
-
-### Living plan
-reports_dir: reports
-local_timezone: system
-display_timezones:
-  - Europe/Berlin
-  - Europe/Moscow
-  - America/Argentina/Buenos_Aires
-areas:
-  - delivery
-  - sales
-  - systems
-  - content
-  - people
-  - strategy
-  - wealth
-wealth_habits:
-  - sport
-  - reflection
-```
-
-## Quick Reference
-
+### 4. Sync Issues & Living Weekly HTML
+- Level 2 (GitHub): list specific new/updated issues and get explicit user approval before creating issues; apply `W{NN}` via mechanical rule (outcomes + dated external commitments + active blockers only); sync opt-in Project board only if configured.
+- Living HTML plan (create once per week; `daily` updates markers inside it):
 ```bash
-# All tasks for current week
-gh search issues --owner $YOUR_OWNER --label "W{NN}" --state open
-
-# By repo
-gh search issues --owner $YOUR_OWNER --label "W{NN}" --state open --json repository,number,title
-
-# Close week (Friday)
-gh search issues --owner $YOUR_OWNER --label "W{NN}" --state open --json title,repository
-# Review: done / spillover / drop
+python3 skills/weekly-planning/scripts/living_week.py create --workspace . --reports-dir reports
 ```
+Populate the 7 day columns inside `<!-- daily:kanban -->` (each card carries `data-area="<id>"` from the 8 canonical IDs), **remove all `data-placeholder="true"` cards**, preserve any past days as read-only historical facts, and update summary counters. Preserve `<!-- daily:updated -->`, `<!-- daily:kanban -->`, `<!-- daily:day-slice -->`, and `data-habit` checkboxes.
+
+### 5. Validate (`PASS` Required) & Wrap Up
+```bash
+python3 skills/weekly-planning/scripts/plan_check.py --check --week W{NN} --year YYYY --file reports/W{NN}-outcomes.md
+```
+Fix any validation failure (wrong week/year header, missing Area, duplicate ID, empty criteria or `#N`, missing Hard-block/Status, placeholder, secret/private leak) before finishing. Show changed files; ask before committing (`docs: weekly plan WNN`).

@@ -1,76 +1,38 @@
 ---
 name: daily
-description: Дневной фокус штаба — что делать сегодня по открытым задачам всех отделов. Применять по «что сегодня» и в утреннем запуске по расписанию.
+description: "Daily standup & HQ focus across all departments: read department task routes from HQ AGENTS.md/CLAUDE.md, run fast batched daily_snapshot.py (git + GitHub W{NN} issues w/ stale_now + PRs) or local tasks/*.md, update tasks/YYYY-MM-DD.md + living weekly HTML slice. Triggers: 'что сегодня', 'дейли', 'стандап', 'план на день', 'daily standup'."
 ---
 
-# Daily
+# Daily Standup
 
-**Отдел** — единица штаба со своими задачами: папка или репозиторий, на который ссылается файл правил штаба. Если в файле правил штаба они названы проектами, это те же отделы.
+Read live tasks fresh from department sources every run; day file is a linked slice, never a second source of truth.
+**Output language:** match user's language (natural Russian or English, never caveman prose in replies or day files).
 
-Каждый запуск читает задачи заново из источников. Файл дня — срез со ссылками; задача живёт в своём источнике.
+## Step 1 — Read HQ Rules & Routes (Mandatory Gate)
+1. Get local date from system time.
+2. Read HQ `AGENTS.md` or `CLAUDE.md`:
+   - Find department task routes (e.g. `Обучение: ../learn. Задачи отдела лежат в ../learn/tasks/.` or GitHub owner/repos/opt-in board).
+   - Find `Правила приоритета` / priority rules (what ranks highest, daily cap, which labels/columns mean waiting on human).
+3. **No task routes defined → STOP.** Report missing routes and offer to add 1 route line per department; never guess paths.
 
-## Шаги
+## Step 2 — Gather Sources (Parallel, No N+1)
+- **Local department files (`tasks/*.md`):** read every file except `README.md` and `_template.md`; skip closed (`принято`/`завершена`/`снята`).
+- **GitHub (Level 2):** run 1 parallel snapshot instead of serial `gh issue view` loops:
+  ```bash
+  python3 skills/daily/scripts/daily_snapshot.py --workspace . --owner "${PERSONAL_CORP_OWNER:-}"
+  ```
+  Flags: `--date YYYY-MM-DD`, `--repo <path>` (repeatable), `--json`.
+  Scans local git repos (48h), fetches open `W{NN}` issues (with `## Now` / `## Сейчас` + `stale_now` parsed) and open PRs in 1 paginated GraphQL call, locates today/yesterday day files, `W{NN}-outcomes.md`, and `reports/W{NN}-plan.html` / `reports/W{N}-plan.html`.
+- Unreadable source → log under `Не прочитано` / `Unchecked` with reason.
+- For each open task extract: state (`## Now`/`## Сейчас` `Where:`/`Где:`, fallback `**Status:**` / file `Текущее состояние`), next step (`Waiting:`/`Ждёт:`, fallback `**Next:**` / `Следующий шаг`), waiting-on-human flag, due date / `W{NN}`. Missing field → `не указано` / `unspecified`.
 
-1. Определи сегодняшнюю дату из системного времени.
-2. Прочитай файл правил штаба (`CLAUDE.md` или `AGENTS.md` в корне штаба). Найди:
-   - строки, где лежат задачи отделов, например `Обучение: ../corp-learn. Задачи отдела лежат в ../corp-learn/tasks/.` или `Задачи всех отделов — GitHub Project 3, owner my-handle.`;
-   - раздел «Правила приоритета»: что важнее, сколько дел брать на день, какие колонки или лейблы значат «ждёт решения человека».
-3. Строк о том, где лежат задачи, нет: остановись, скажи об этом и предложи дописать по строке на отдел в формате выше. Дальше иди только по путям, которые записаны в файле правил.
-4. Прочитай задачи каждого отдела из его источника:
-   - **файлы**: `tasks/*.md` отдела, кроме `README.md` и `_template.md`;
-   - **GitHub Project (доска)**: `gh project item-list <N> --owner <owner> --format json --limit 200`; у каждой карточки-issue вне колонки `Done` возьми состояние и тело через `gh issue view <content.url> --json state,body,labels,updatedAt`;
-   - **GitHub Issues без доски**: `gh issue list --repo <owner/repo> --state open --json number,title,url,body,labels,updatedAt`.
-   Источник не читается: запиши отдел в «Не прочитано» с причиной.
-5. Отбрось закрытые задачи. Задача **закрыта**:
-   - в файле — статус «принято», «завершена» или «снята»;
-   - на доске — колонка `Done` или issue в состоянии `CLOSED`;
-   - в issues — состояние `CLOSED`.
-6. По каждой открытой задаче возьми поля:
+## Step 3 — Prioritize & Write Day File
+- **If HQ defines `Правила приоритета`:** follow them strictly for `Сегодня` cap and section order (`Ждёт решения человека`, `Просрочено или заблокировано`, `В работе`, `Остальное открытое`, `Не прочитано`). If absent, skip `Сегодня` and note in chat that user can create priority rules via `grill-me` (or use 3 operational tiers: **P0** paid/due-today/critical/`>24h` client inbound; **P1** movable/approved PRs/`>48h` silence; **Agent/Deferred**).
+- Drop closed items, past meetings, notifications, explicit `DECLINE` (surface as close/drop fork). Live-verify carried items before dropping.
+- **Day file path:** write `tasks/YYYY-MM-DD.md` (default per `templates/hq/AGENTS.md`; use `tasks/W{NN}/YYYY-MM-DD.md` or `daily/YYYY-MM-DD.md` if configured). If file exists, replace task slice only and preserve human notes untouched. Omit empty sections.
+- **Living weekly HTML:** if `reports/W{N}-plan.html` / `reports/W{NN}-plan.html` exists, update ONLY inside `<!-- daily:updated -->`, `<!-- daily:kanban -->`, `<!-- daily:day-slice -->` — keep past days read-only, highlight today, leave future days intact.
 
-   | Поле | Файл `tasks/*.md` | Issue и карточка доски |
-   |---|---|---|
-   | состояние | раздел «Текущее состояние» | строка `**Status:**` в теле, иначе колонка доски |
-   | следующий шаг | раздел «Следующий шаг» | строка `**Next:**` в теле |
-   | ждёт решения человека | раздел «Результат и решение человека», если там вопрос к человеку | колонка или лейбл, которые «Правила приоритета» называют ожиданием решения |
-   | срок | строка со сроком в файле | поле даты карточки или W-label |
-
-   Поля нет в источнике: пиши «не указано».
-7. Разложи задачи по разделам файла дня, каждую ровно в один: «Ждёт решения человека», «Просрочено или заблокировано», «В работе», «Остальное открытое». Внутри раздела порядок по «Правилам приоритета».
-8. Выбери дела на сегодня для раздела «Сегодня»: столько, сколько велят «Правила приоритета». «Правил приоритета» нет — раздел «Сегодня» пропусти.
-9. Запиши файл дня в штабе `tasks/<ГГГГ-ММ-ДД>.md`, папку `tasks/` создай при необходимости. Файл дня уже есть: замени срез задач, заметки человека оставь как есть.
-
-## Файл дня
-
-```markdown
-# ГГГГ-ММ-ДД
-
-## Сегодня
-- <отдел> · <задача>: <следующий шаг> · <ссылка>
-
-## Ждёт решения человека
-- <отдел> · <задача>: <какое решение нужно> · [файл](../../corp-learn/tasks/<файл>.md)
-
-## Просрочено или заблокировано
-- <отдел> · <задача>: <срок или блокер> · <ссылка>
-
-## В работе
-- <отдел> · <задача>: <следующий шаг> · <ссылка>
-
-## Остальное открытое
-- <отдел> · <задача>: <состояние> · <ссылка>
-
-## Не прочитано
-- <отдел>: <причина>
-```
-
-Ссылки на файлы относительные от файла дня, на issue — URL. Пишутся только непустые разделы.
-
-## Ответ в чат
-
-До 7 строк: что ждёт решения человека, дела на сегодня, путь к файлу дня. Есть непрочитанные отделы — одна строка о них. «Правил приоритета» в файле правил штаба нет — одна строка об этом с предложением завести их через скилл `grill-me`.
-
-## Границы
-
-- Задачи отделов только читаешь; пишешь один файл — файл дня.
-- Задачи, сроки и пути берёшь из источников как есть.
-- Вопросы человеку задаёшь после того, как файл дня записан и ответ в чат дан; исключение — остановка на шаге 3.
+## Chat Reply & Boundaries
+- Chat reply ≤7 lines: waiting on human, today's focus, day file path, unread departments (+ reason), missing priority rules note if any. Ask questions only AFTER writing day file (except Step 1 missing-routes stop).
+- **Read-only on department sources:** write only the day file (+ living week markers if present); never edit `W{NN}-outcomes.md`.
+- **Privacy & honesty:** zero verbatim private DMs, secrets, tokens, card numbers, or private meeting URLs (Zoom/Meet) in workspace files; never copy yesterday's statuses without live check; never send messages or push code unasked.
