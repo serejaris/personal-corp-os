@@ -10,6 +10,7 @@ import platform
 import shutil
 import socket
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -242,6 +243,9 @@ def render_md(data: dict) -> str:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Discover HQ, bench, available harnesses, and recent repos")
     ap.add_argument("--cwd", default=".", help="Starting directory to search from")
     ap.add_argument("--json", action="store_true", help="Output JSON")

@@ -49,8 +49,9 @@ def test_manifest_bootstrap_cyrillic_spaces() -> None:
         discover = ROOT / "skills" / "bench-audit" / "scripts" / "discover_env.py"
         p = subprocess.run(
             [sys.executable, str(discover), "--cwd", str(nested), "--json", "--save", str(hq / "stack" / "capabilities.md")],
-            capture_output=True, text=True, encoding="utf-8", check=True,
+            capture_output=True, text=True, encoding="utf-8",
         )
+        require(p.returncode == 0, f"discover_env failed rc={p.returncode}: stdout={p.stdout} stderr={p.stderr}")
         env_doc = json.loads(p.stdout)
         require(Path(env_doc["hq"]).resolve() == hq.resolve(), f"discover_env missed hq: {env_doc}")
         require(Path(env_doc["bench"]).resolve() == (hq / "bench").resolve(), f"discover_env missed bench: {env_doc}")

@@ -342,7 +342,7 @@ def validate_templates() -> None:
     assert spec and spec.loader
     spec.loader.exec_module(mod)
     expected = json.dumps(mod.build_manifest(), ensure_ascii=False, indent=2) + "\n"
-    if read(manifest_path) != expected:
+    if read(manifest_path).replace("\r\n", "\n") != expected:
         fail("templates/hq.manifest.json is out of sync with templates/hq/; run python3 scripts/build_manifest.py")
 
 

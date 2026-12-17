@@ -23,8 +23,8 @@ def build_manifest() -> dict:
         rel = path.relative_to(TEMPLATE_DIR).as_posix()
         if "__pycache__" in rel or path.name == ".DS_Store":
             continue
-        raw = path.read_bytes()
-        content = raw.decode("utf-8")
+        content = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        raw = content.encode("utf-8")
         files.append({
             "path": rel,
             "sha256": hashlib.sha256(raw).hexdigest(),
@@ -48,14 +48,15 @@ def main() -> int:
         if not MANIFEST_PATH.exists():
             print("ERROR: templates/hq.manifest.json is missing; run python3 scripts/build_manifest.py", file=sys.stderr)
             return 1
-        current = MANIFEST_PATH.read_text(encoding="utf-8")
+        current = MANIFEST_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
         if current != rendered:
             print("ERROR: templates/hq.manifest.json is out of sync with templates/hq/; run python3 scripts/build_manifest.py", file=sys.stderr)
             return 1
         print(f"OK: {MANIFEST_PATH.relative_to(ROOT)} matches templates/hq/")
         return 0
 
-    MANIFEST_PATH.write_text(rendered, encoding="utf-8")
+    with MANIFEST_PATH.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(rendered)
     print(f"WROTE {MANIFEST_PATH.relative_to(ROOT)}")
     return 0
 

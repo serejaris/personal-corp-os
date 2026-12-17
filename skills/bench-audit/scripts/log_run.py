@@ -166,6 +166,9 @@ def cmd_list(index_path: Path, suite: str | None, model: str | None) -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Portable run registry (runs/index.jsonl)")
     ap.add_argument("--index", default="bench/runs/index.jsonl", help="Path to runs/index.jsonl")
     ap.add_argument("--models", default="bench/models.yml", help="Optional path to models.yml")
