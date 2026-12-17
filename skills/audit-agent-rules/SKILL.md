@@ -1,89 +1,51 @@
 ---
 name: audit-agent-rules
-description: Audits the agent rules in the current folder (AGENTS.md, nested AGENTS.md files) and the skill descriptions the agent sees at start, then reports what to cut, move or rewrite and edits only after the user says yes. Use on «аудит правил», «проверь AGENTS.md», «почему агент не слушается правил», «проверь скиллы».
+description: "Audit AGENTS.md files (root and nested) and startup skill descriptions in a folder: measure line/byte budgets (Codex 32 KiB / 8,000-char catalog, Claude Code 1,536-char cap), classify lines, report top fixes, edit only after user says yes. Triggers: 'audit rules', 'аудит правил', 'проверь AGENTS.md', 'почему агент не слушается правил', 'проверь скиллы'."
 ---
 
-# Аудит правил агента
+# Audit Agent Rules
 
-Скилл проверяет файлы правил агента в текущей папке и каталог скиллов, который агент видит на старте. Отдаёт отчёт таблицей: что не так и как сделать лучше. Файлы меняет только после «да» человека.
+Inspect agent rule files and startup skill catalog in the current folder; output an action table; edit files ONLY after explicit `"yes"` / row selection.
+**Output language:** match user's language in plain, non-jargon prose (never caveman prose; explain any technical term once via its effect on agent behavior).
 
-Скилл обычно зовёт человек без опыта в программировании: он ведёт папку с агентом для своей работы. Отчёт пиши простыми словами, на языке человека; термин объясняй один раз через то, что он меняет в работе агента.
+## Scope
+- `AGENTS.md` in current folder and all subfolders (shared by Claude Code, Codex, Cursor, others).
+- `CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/`: report as 1 finding if they hold separate text (causes harness rule split); do not audit line-by-line.
+- Skills in `.agents/skills`, `.claude/skills` (up to git root), `~/.agents/skills`, `~/.codex/skills`, `~/.claude/skills`.
 
-## Что проверяется
+## Four Criteria
+1. **Every rule line is a Route, Boundary, or Constant Behavior.**
+   - Route: points to file/skill (`"Write posts via skill post"`).
+   - Boundary: hard allow/forbid (`"archive/ is read-only"`).
+   - Constant behavior: applies to every prompt (`"Reply concisely in Russian"`).
+   - Anything else leaves the file (procedures → skill/`docs/`, history → git, reference → `docs/`, subfolder rule → nested `AGENTS.md`). Test: if deleted, would agent err? No → cut.
+2. **≤200 lines & Codex 32 KiB chain budget.** Codex concatenates every `AGENTS.md` from repo root to working dir into 32,768 UTF-8 bytes (Cyrillic = 2 bytes/char); overflow is silently truncated.
+3. **Root `AGENTS.md` is a navigator.** Details live in linked files/skills; every nested `AGENTS.md` needs a route line from root so sessions started at root see it.
+4. **Skill `description` answers "what it does + when to trigger".** Short, non-overlapping. Codex budgets 2% of context window (8,000 chars fallback) for startup descriptions before truncating; Claude Code clips any single description at 1,536 chars.
 
-- `AGENTS.md` в текущей папке и во всех её подпапках. Его читают Claude Code, Codex, Cursor и другие агенты, поэтому аудит строится вокруг него.
-- `CLAUDE.md`, `CLAUDE.local.md` и `.claude/rules/` попадают в отчёт одной находкой, если в них свой текст: тогда Claude Code читает одни правила, остальные агенты другие. Разбирать их построчно не нужно.
-- Скиллы из `.agents/skills` и `.claude/skills` этой папки (и папок выше до корня git-репозитория), `~/.agents/skills`, `~/.codex/skills`, `~/.claude/skills`.
+## Procedure (Keep Steps 1–9 Intact)
+1. **Measure.** Run read-only scanner: `python3 <skill-dir>/scripts/scan.py .` (if no Python, compute manually). Read full output; treat every hit as a candidate to verify by reading.
+2. **Separate active rules from samples.** Audit working subfolder rule files line-by-line. Mark templates/handouts/archives in 1 line (`"sample, not audited line-by-line"`, noting if auto-load interferes).
+3. **Classify lines.** Read root and every active nested `AGENTS.md` fully. Tag each line with Criterion 1 class or `"move/cut"` + target per [references/where-lines-go.md](references/where-lines-go.md). Flag duplicates, contradictions (list both options for user to choose), and broken routes.
+4. **Check routes & Codex chains.** Confirm every nested `AGENTS.md` has a task-named route in root (check folder-only mentions by eye). Report any Codex chain `>32,768` bytes with exact truncation point.
+5. **Check skill catalog.** Compare total description chars against 8,000; verify each has "what + when"; inspect scanner's similar-description pairs for task overlap; flag duplicate skill copies and broken symlinks. Note in 1 line that plugin/built-in skills are outside scanner scope.
+6. **Report.** Lead with invisible rules (Codex truncation, missing routes, split `CLAUDE.md`/`AGENTS.md`), then off-type lines, then skills. Top ≤15 highest-impact rows in table (`# | Where (file:line) | Issue | Criterion | Concrete fix`), rest briefly under "More". Mark home-folder skills as shared across all repos. Every row must carry a concrete fix or option question.
+   ```markdown
+   **Summary.** Rule files: N, lines: N, bytes: N. Longest Codex chain: N / 32,768 bytes. Catalog skills: N, descriptions: N chars (Codex guide: 8,000).
 
-## Четыре мерила
+   | # | Where | Issue | Criterion | Fix |
+   |---|---|---|---|---|
+   ```
+7. **Ask `"Rewrite?"` / `"Переписать?"`.** Stop; do zero edits until user answers yes or picks row numbers.
+8. **Rewrite.** Before editing: verify clean git working tree (or user consents to edit on dirty tree); without git, back up to `rules-backup-YYYY-MM-DD/`. Follow [references/where-lines-go.md](references/where-lines-go.md): write moved content in destination BEFORE deleting from source. Edit `~/...` skills ONLY if user explicitly selected them. Never edit installed plugin skills (offer disabling plugin instead).
+9. **Re-measure & smoke test.** Re-run `scan.py .` and show `before → after` numbers. Ask user to open a fresh session in that folder (or subfolder for nested file) and test rule recall (`"Without opening files, state the AGENTS.md rule on <topic>"`) and skill trigger phrase. If missed, diagnose and fix.
 
-1. **Каждая строка правил: маршрут, граница или постоянное поведение.**
+## Boundaries
+- Strictly read-only until Step 7 approval.
+- Never invent new rules unasked; propose obvious missing rules as separate report rows.
+- Mention global harness files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) if oversized or conflicting; edit only on direct request.
+- Hard bans that cannot rely on prompt compliance (no push, no delete) → recommend harness settings/hooks, keep rule line as explanation.
 
-   | Вид | Что делает | Пример |
-   |---|---|---|
-   | Маршрут | Ведёт к файлу или скиллу под задачу | «Пост в канал пиши через скилл `telegram-post`» |
-   | Граница | Что можно и что нельзя | «`archive/` только читать» |
-   | Постоянное поведение | Действует на любой запрос | «Отвечай по-русски, коротко» |
-
-   Строка другого вида уходит из файла: процедура с шагами в скилл или `docs/`, история решений в git, справка в `docs/`, правило одной подпапки во вложенный `AGENTS.md`. Проверка строки: если её удалить, агент ошибётся? Если нет, строка лишняя.
-
-2. **Файл до 200 строк.** Ориентир Anthropic: длинный файл занимает контекст, и агент хуже соблюдает правила. Codex читает все `AGENTS.md` от корня репозитория до папки, где его запустили, в общий бюджет 32 KiB (32 768 байт в UTF-8). Кириллическая буква весит 2 байта. Что не влезло, Codex обрезает и не читает.
-
-3. **`AGENTS.md` работает навигатором.** Детали лежат в своих файлах и скиллах, в правилах остаётся строка-маршрут: «Для X открой Y» или «X пиши через скилл Z». Вложенный `AGENTS.md` агент гарантированно читает только в сессии, начатой в его папке, поэтому у каждого вложенного файла есть маршрут из корневого.
-
-4. **Описание скилла отвечает на вопрос «когда меня брать».** Поле `description` говорит, что скилл делает, и когда его брать или по каким фразам. Оно короткое и не пересекается с описаниями других скиллов. Каталог описаний агент видит на старте целиком, тело скилла читает по требованию. У Codex стартовый список скиллов ограничен 2% окна контекста (8 000 символов, если окно неизвестно): при переборе он сокращает описания, и часть скиллов выпадает из списка. Claude Code обрезает описание одного скилла после 1 536 символов.
-
-## Порядок работы
-
-1. **Замерить.** Запусти сканер из папки этого скилла: `python3 <папка скилла>/scripts/scan.py .` Он только читает и печатает разделы: файлы правил со строками и байтами, `CLAUDE.md` и `.claude/rules`, цепочки Codex, вложенные файлы без маршрута, подсказки по строкам, каталог скиллов, маршруты в никуда. Всё, что он нашёл, кандидаты: каждое срабатывание ты подтверждаешь чтением. Если Python нет, посчитай то же вручную. Готово, когда прочитан весь вывод.
-
-2. **Отделить правила папки от образцов.** Рабочий файл подпапки (правила, по которым агент работает в ней) разбирается построчно. Образец для другой папки (шаблон, раздатка, архив, пример в материалах) идёт в отчёт одной строкой «образец, построчно не разбирал». Агент всё равно подгружает образец, когда работает в его папке; если это мешает, скажи об этом в той же строке.
-
-3. **Разметить строки.** Прочитай корневой `AGENTS.md` и каждый вложенный файл правил целиком. Каждой строке дай вид из мерила 1 или пометку «уходит» с местом назначения по [references/where-lines-go.md](references/where-lines-go.md). Подсказки сканера (история, шаги, код, длинная строка) показывают, куда смотреть первым делом; решение по строке за тобой. Попутно отметь дубли между файлами, противоречия и маршруты на несуществующие файлы, папки и скиллы. В противоречии выбирает человек: в правке назови оба варианта и спроси, какой оставить. Готово, когда размечена каждая строка каждого рабочего файла правил.
-
-4. **Проверить маршруты.** Для каждого вложенного `AGENTS.md` найди в корневом строку, которая к нему ведёт. Сканер ищет в тексте путь вида `папка/AGENTS.md`: найденная строка должна быть маршрутом и называть задачу, а маршрут, который называет только папку, проверь глазами. Цепочку Codex больше 32 768 байт назови с местом обрезки.
-
-5. **Проверить каталог описаний.** Сверь сумму символов с 8 000: у модели с большим окном бюджет больше, но сумма в разы выше 8 000 значит, что Codex сокращает описания. Прочитай каждое описание: есть ли «что делает» и «когда брать». Пары из таблицы похожих описаний прочитай и реши, пересекаются ли они по задаче. Отдельно отметь копии одного скилла в нескольких папках и битые ссылки. Скиллы плагинов и встроенные скиллы сканер не видит: напиши это одной строкой в отчёте.
-
-6. **Отчёт.** По шаблону ниже. Сначала то, чего агент не видит совсем (обрезка Codex, нет маршрута, два набора правил), потом строки не своего вида, потом скиллы. В таблице до 15 строк с самым большим эффектом, остальное коротко в «Ещё». Скилл из домашней папки помечай «общий для всех папок».
-
-7. **Спросить «Переписать?».** Дальше ничего не меняй, пока человек не ответил «да» или не назвал номера строк таблицы.
-
-8. **Переписать.** До первой правки сохрани исходники: в git-репозитории проверь, что изменения человека закоммичены или он согласен работать поверх них; без git скопируй файлы в `rules-backup-ГГГГ-ММ-ДД/`. Переноси по [references/where-lines-go.md](references/where-lines-go.md). Каждая уходящая строка появляется в новом месте до удаления из старого. Скиллы в домашней папке (`~/…`) общие для всех папок человека: правь их, только если он назвал их в ответе. Скилл из плагина не правь, предложи отключить плагин.
-
-9. **Перемерить и проверить смоуком.** Запусти сканер снова и покажи числа «было → стало». Попроси человека открыть новую сессию агента в этой папке и спросить: «Не открывая файлов, назови правило из AGENTS.md про <тема>». Для вложенного файла новую сессию открывают в его подпапке. Для скилла человек пишет фразу из описания и смотрит, взял ли агент нужный скилл. Агент не назвал правило: найди, почему оно не доходит, и почини.
-
-## Шаблон отчёта
-
-```markdown
-**Итог.** Файлов правил: 4, строк: 312, байт: 21 480. Самая длинная цепочка Codex: 21 480 из 32 768 байт. Скиллов в каталоге: 23, описания: 9 100 символов при ориентире Codex 8 000.
-
-| # | Где | Что не так | Мерило | Что сделать |
-|---|---|---|---|---|
-| 1 | `docs/AGENTS.md` | Из корня нет маршрута: агент, запущенный в корне, этих правил не видит | 3 | В корневой `AGENTS.md` строку «Правила документации: `docs/AGENTS.md`» |
-| 2 | `AGENTS.md:40–58` | Процедура из 9 шагов: как выпускать пост | 1 | В скилл `post`; в файле строка «Пост выпускай через скилл `post`» |
-| 3 | `AGENTS.md:12` | История: «решили на созвоне 12.03» | 1 | Удалить, история в git |
-| 4 | скилл `report` и `weekly-report` | Описания про одно: «отчёт за неделю» | 4 | `report` оставить для разовых отчётов, `weekly-report` для недели; переписать оба |
-
-Ещё: `CLAUDE.md` в корне со своим текстом, Claude Code и Codex читают разные правила. Скиллы плагинов не проверял.
-
-Переписать? Ответь «да», номерами строк таблицы или «нет».
-```
-
-Каждая строка таблицы называет файл и строку, проблему простыми словами, номер мерила и конкретную правку: куда перенести или как переписать. Строка без конкретной правки или вопроса с вариантами в отчёт не идёт.
-
-## Границы
-
-- До «да» скилл только читает.
-- Новых правил от себя в файл не добавляй: аудит переносит и переписывает то, что уже есть. Если правила явно не хватает, предложи его отдельной строкой отчёта.
-- Глобальные файлы правил харнесов (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) упомяни в отчёте, если они длинные или спорят с правилами папки; правь их только по прямой просьбе.
-- Жёсткий запрет, который нельзя доверить модели (не пушить, не удалять), предложи поставить в настройки агента; строка в файле правил остаётся пояснением.
-
-## Источники
-
-- Anthropic, память и файлы правил: https://code.claude.com/docs/en/memory
-- Anthropic, лучшие практики Claude Code: https://code.claude.com/docs/en/best-practices
-- Anthropic, скиллы Claude Code: https://code.claude.com/docs/en/skills
-- OpenAI, AGENTS.md в Codex: https://learn.chatgpt.com/docs/agent-configuration/agents-md
-- OpenAI, скиллы Codex: https://learn.chatgpt.com/docs/build-skills
-- Anthropic, Agent Skills: https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills
+## Sources
+- Anthropic memory, best practices, skills, and Agent Skills: https://code.claude.com/docs/en/memory · https://code.claude.com/docs/en/best-practices · https://code.claude.com/docs/en/skills · https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills
+- OpenAI Codex AGENTS.md & skills: https://learn.chatgpt.com/docs/agent-configuration/agents-md · https://learn.chatgpt.com/docs/build-skills

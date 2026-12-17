@@ -1,6 +1,6 @@
 {
   "name": "personal-corp-os",
-  "description": "Personal Corp OS: run a one-person company through AI agents with a weekly rhythm, department repos, safe public releases, and open Claude Code and Codex skills.",
+  "description": "Personal Corp OS: run a one-person company through AI agents with 15 core skills covering the weekly rhythm, department setup, safe public releases, and open Claude Code and Codex workflows.",
   "owner": {
     "name": "Sereja Ris",
     "email": "ris@sereja.tech"
@@ -9,8 +9,8 @@
     {
       "name": "personal-corp-os",
       "source": "./",
-      "description": "Personal Corp OS: run a one-person company through AI agents with a weekly rhythm, department repos, safe public releases, Telegram ops, meeting copilot, html-draft diagrams, and media/art-direction workflows.",
-      "version": "6.1.0",
+      "description": "Personal Corp OS: run a one-person company through AI agents with 15 core skills covering the weekly rhythm, department setup, safe public releases, rule audits, and agent orchestration.",
+      "version": "7.0.0",
       "author": {
         "name": "Sereja Ris"
       },
