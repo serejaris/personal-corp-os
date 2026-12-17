@@ -13,10 +13,12 @@ from pathlib import Path
 SECRET_RE = re.compile(
     r"(?i)("
     r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b|"
+    r"\bgithub_pat_[A-Za-z0-9_]{16,}\b|"
     r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b|"
     r"\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|"
-    r"(?:[?&](?:token|access_token|api_key|key|secret|password)=[^&\s\"'<>]+)|"
-    r"\b(?:password|passwd|secret|api_key|access_token|token)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^\s&\"'<>]+)"
+    r"\b\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
+    r"[?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|sig|signature|auth)\s*=\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^&\s\"'<>]+)|"
+    r"(?:[\"']?(?:password|passwd|secret|api_key|apikey|access_token|token)[\"']?)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^,&;\n\}\]\)]+)"
     r")"
 )
 RETRO_LABEL_RE = re.compile(r"^retro:W(\d{1,2})$", re.I)
@@ -96,7 +98,7 @@ def git_week_commits(repo: Path, start: date, end: date) -> dict:
         return {"repo": repo.name, "commits": [], "error": "git timeout"}
 
 
-def paginated_search(query_str: str, max_pages: int = 3) -> tuple[list[dict], bool, str | None]:
+def paginated_search(query_str: str, max_pages: int = 3) -> tuple[list[dict], bool, list[str]]:
     gql = """
     query($q: String!, $cursor: String) {
       search(query: $q, type: ISSUE, first: 100, after: $cursor) {
@@ -112,9 +114,9 @@ def paginated_search(query_str: str, max_pages: int = 3) -> tuple[list[dict], bo
     }
     """
     items: list[dict] = []
+    errors: list[str] = []
     cursor: str | None = None
     truncated = False
-    err: str | None = None
     for page in range(max_pages):
         cmd = ["gh", "api", "graphql", "-f", f"query={gql}", "-f", f"q={query_str}"]
         if cursor:
@@ -122,21 +124,36 @@ def paginated_search(query_str: str, max_pages: int = 3) -> tuple[list[dict], bo
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
         except (subprocess.TimeoutExpired, FileNotFoundError) as exc:
-            return items, True, type(exc).__name__
+            errors.append(type(exc).__name__)
+            return items, True, errors
+        raw_out = proc.stdout.strip()
+        if not raw_out:
+            errors.append(f"gh graphql failed (rc={proc.returncode}, empty stdout)")
+            return items, True, errors
         try:
-            payload = json.loads(proc.stdout) if proc.stdout.strip() else {}
+            payload = json.loads(raw_out)
         except json.JSONDecodeError:
-            return items, True, "invalid json"
-        if payload.get("errors"):
-            err = redact(str(payload["errors"][0].get("message", "graphql error")), 140)
-        sb = (payload.get("data") or {}).get("search") or {}
+            errors.append(f"invalid json (rc={proc.returncode})")
+            return items, True, errors
+        if isinstance(payload.get("errors"), list) and payload["errors"]:
+            for e in payload["errors"]:
+                msg = e.get("message") if isinstance(e, dict) else str(e)
+                errors.append(redact(str(msg or "graphql error"), 140))
+        elif proc.returncode != 0:
+            errors.append(f"gh graphql failed (rc={proc.returncode})")
+        data = payload.get("data")
+        if not isinstance(data, dict) or not isinstance(data.get("search"), dict):
+            if not errors:
+                errors.append("gh graphql returned null data")
+            return items, True, errors
+        sb = data["search"]
         for n in sb.get("nodes") or []:
             if isinstance(n, dict) and n.get("number") is not None:
                 items.append({
                     "ref": f"{(n.get('repository') or {}).get('nameWithOwner','')}#{n['number']}",
                     "title": redact(n.get("title"), 120),
                     "state": (n.get("state") or "").upper(),
-                    "labels": [l["name"] for l in ((n.get("labels") or {}).get("nodes") or []) if isinstance(l, dict) and l.get("name")],
+                    "labels": [redact(l["name"], 60) for l in ((n.get("labels") or {}).get("nodes") or []) if isinstance(l, dict) and l.get("name")],
                     "created_at": n.get("createdAt") or "",
                     "updated_at": n.get("updatedAt") or "",
                 })
@@ -146,19 +163,37 @@ def paginated_search(query_str: str, max_pages: int = 3) -> tuple[list[dict], bo
         cursor = pi.get("endCursor")
         if page == max_pages - 1:
             truncated = True
-    return items, truncated, err
+    return items, truncated, errors
 
 
-def compute_carryover_age(issue: dict, current_week: int) -> dict:
-    weeks = []
+def resolve_label_monday(label_week: int, current_year: int, current_week: int) -> date | None:
+    if label_week <= 0 or label_week > 53:
+        return None
+    cur_monday = date.fromisocalendar(current_year, current_week, 1)
+    for year_candidate in (current_year, current_year - 1, current_year - 2):
+        try:
+            cand = date.fromisocalendar(year_candidate, label_week, 1)
+        except ValueError:
+            continue
+        if cand <= cur_monday:
+            return cand
+    return None
+
+
+def compute_carryover_age(issue: dict, current_year: int, current_week: int) -> dict:
+    cur_monday = date.fromisocalendar(current_year, current_week, 1)
+    ages: list[int] = []
     for lbl in issue.get("labels") or []:
         m = RETRO_LABEL_RE.match(lbl)
-        if m:
-            weeks.append(int(m.group(1)))
-    if not weeks:
+        if not m:
+            continue
+        lw = int(m.group(1))
+        lbl_monday = resolve_label_monday(lw, current_year, current_week)
+        if lbl_monday is not None:
+            ages.append((cur_monday - lbl_monday).days // 7)
+    if not ages:
         return {**issue, "weeks_open": 0, "stale_rollover": False}
-    oldest = min(weeks)
-    age = current_week - oldest if current_week >= oldest else (52 - oldest + current_week)
+    age = max(ages)
     return {**issue, "weeks_open": age, "stale_rollover": age >= 2}
 
 
@@ -179,7 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--year", type=int, help="ISO year (default: current ISO year).")
     p.add_argument("--owner", default=os.environ.get("PERSONAL_CORP_OWNER", ""))
     p.add_argument("--workspace", default=".")
-    p.add_argument("--retro-dir", default="retros")
+    p.add_argument("--retro-dir", default="reports")
     p.add_argument("--repo", action="append", default=[])
     p.add_argument("--json", action="store_true", dest="as_json")
     return p
@@ -196,6 +231,8 @@ def main() -> int:
         workspace / args.retro_dir / f"{w_raw}-outcomes.md",
         workspace / "reports" / f"{w_pad}-outcomes.md",
         workspace / "reports" / f"{w_raw}-outcomes.md",
+        workspace / "retros" / f"{w_pad}-outcomes.md",
+        workspace / "retros" / f"{w_raw}-outcomes.md",
     ]
     outcomes_path = next((p for p in outcomes_candidates if p.is_file()), outcomes_candidates[0])
     repos = discover_repos(workspace, args.repo)
@@ -205,7 +242,8 @@ def main() -> int:
         git_futs = [pool.submit(git_week_commits, r, start, end) for r in repos]
         out_fut = pool.submit(parse_outcomes_file, outcomes_path)
         if owner:
-            open_w_fut = pool.submit(paginated_search, f"user:{owner} is:issue is:open label:{w_pad},retro:{w_pad}")
+            labels_q = f"label:{w_pad},retro:{w_pad},{w_raw},retro:{w_raw}" if w_pad != w_raw else f"label:{w_pad},retro:{w_pad}"
+            open_w_fut = pool.submit(paginated_search, f"user:{owner} is:issue is:open {labels_q}")
             upd_fut = pool.submit(paginated_search, f"user:{owner} is:issue updated:{start.isoformat()}..{end.isoformat()}")
             carry_fut = pool.submit(paginated_search, f"user:{owner} is:issue is:open retro:W in:labels")
         else:
@@ -213,25 +251,33 @@ def main() -> int:
 
         git_rows = [f.result() for f in git_futs]
         outcomes = out_fut.result()
-        open_w, ow_trunc, ow_err = open_w_fut.result() if open_w_fut else ([], False, None)
-        updated, up_trunc, up_err = upd_fut.result() if upd_fut else ([], False, None)
-        carry_raw, ca_trunc, ca_err = carry_fut.result() if carry_fut else ([], False, None)
+        open_w, ow_trunc, ow_errs = open_w_fut.result() if open_w_fut else ([], False, [])
+        updated, up_trunc, up_errs = upd_fut.result() if upd_fut else ([], False, [])
+        carry_raw, ca_trunc, ca_errs = carry_fut.result() if carry_fut else ([], False, [])
 
-    carryover = [compute_carryover_age(it, week_num) for it in carry_raw if any(RETRO_LABEL_RE.match(l) for l in it["labels"])]
+    carryover = [
+        compute_carryover_age(it, iso_year, week_num)
+        for it in carry_raw
+        if any(RETRO_LABEL_RE.match(l) for l in it["labels"])
+    ]
     active_git = [g for g in git_rows if g["commits"] or g["error"]]
+    all_errors = [*ow_errs, *up_errs, *ca_errs]
+    truncated = ow_trunc or up_trunc or ca_trunc
+    gh_status = "skipped" if not owner else ("partial" if (all_errors or truncated) else "ok")
     result = {
         "iso_year": iso_year,
         "week": w_pad,
         "range": f"{start.isoformat()}..{end.isoformat()}",
         "outcomes": outcomes,
         "github": {
-            "owner": owner or None,
+            "status": gh_status,
+            "owner": redact(owner, 80) or None,
             "open_week": open_w,
             "updated_in_week": updated,
             "carryover": carryover,
             "stale_rollover_count": sum(1 for c in carryover if c["stale_rollover"]),
-            "truncated": ow_trunc or up_trunc or ca_trunc,
-            "errors": [e for e in (ow_err, up_err, ca_err) if e],
+            "truncated": truncated,
+            "errors": all_errors,
         },
         "git": active_git,
     }
@@ -241,11 +287,14 @@ def main() -> int:
 
     print(f"# Retro Snapshot · {iso_year}-{w_pad} ({start.isoformat()}..{end.isoformat()})")
     print(f"Outcomes file: {outcomes['path']} ({'found' if outcomes['exists'] else 'MISSING'}, {len(outcomes['outcomes'])} outcomes, {len(outcomes['areas'])} areas)")
-    print(f"GitHub: open {w_pad}={len(open_w)}, updated={len(updated)}, carryover={len(carryover)} (stale 2+w={result['github']['stale_rollover_count']})")
+    trunc_note = " [truncated]" if truncated else ""
+    print(f"GitHub ({gh_status}): open {w_pad}={len(open_w)}, updated={len(updated)}, carryover={len(carryover)} (stale 2+w={result['github']['stale_rollover_count']}){trunc_note}")
+    if all_errors:
+        print("GitHub errors: " + "; ".join(all_errors))
     if active_git:
         print("Git commits in week:")
         for g in active_git:
-            print(f"- {g['repo']}: {len(g['commits'])} commits")
+            print(f"- {g['repo']}: {len(g['commits'])} commits" + (f" (err: {g['error']})" if g["error"] else ""))
     return 0
 
 

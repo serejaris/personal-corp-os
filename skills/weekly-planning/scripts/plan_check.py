@@ -8,10 +8,22 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-PLACEHOLDER_RE = re.compile(r"\b(?:TBD|TODO|PLACEHOLDER|FIXME)\b|\{\{[^}]+\}\}", re.I)
+PLACEHOLDER_RE = re.compile(r"\b(?:TBD|TODO|PLACEHOLDER|FIXME)\b|\{\{[^}]+\}\}|<!--[\s\S]*?-->", re.I)
 PRIVATE_LEAK_RE = re.compile(
     "/" + r"Users/[^/\s]+/|" + "~" + r"/Documents/|" + "PVT" + r"(?:I|SSF)?_"
 )
+SECRET_RE = re.compile(
+    r"(?i)("
+    r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b|"
+    r"\bgithub_pat_[A-Za-z0-9_]{16,}\b|"
+    r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b|"
+    r"\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|"
+    r"\b\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
+    r"[?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|sig|signature|auth)\s*=\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^&\s\"'<>]+)|"
+    r"(?:[\"']?(?:password|passwd|secret|api_key|apikey|access_token|token)[\"']?)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^,&;\n\}\]\)]+)"
+    r")"
+)
+EMPTY_VALUES = {"", "-", "—", "n/a", "none", "#n"}
 
 CANONICAL_AREAS = (
     ("Delivery", "Обучение и проведение"),
@@ -104,25 +116,48 @@ def scaffold_markdown(year: int, week: int, start: date, end: date, lang: str) -
     )
 
 
-def check_outcomes_file(path: Path) -> list[str]:
+def check_outcomes_file(path: Path, expected_year: int | None = None, expected_week: int | None = None) -> list[str]:
     fails: list[str] = []
     if not path.is_file():
         return [f"Missing file: {path}"]
     text = path.read_text(encoding="utf-8")
     if PLACEHOLDER_RE.search(text):
-        fails.append("Unresolved placeholder found")
-    if "<!--" in text and "-->" in text:
-        fails.append("Unresolved HTML comment template marker found")
+        fails.append("Unresolved placeholder or HTML comment template marker found")
     if PRIVATE_LEAK_RE.search(text):
         fails.append("Private workspace path or internal Project ID detected")
+    if SECRET_RE.search(text):
+        fails.append("Secret or token detected in outcomes file")
+
+    header_line = next((ln.strip() for ln in text.splitlines() if ln.strip().startswith("# ")), "")
+    if expected_week is not None:
+        w_pat = rf"\bW0?{expected_week}\b"
+        if not re.search(w_pat, header_line, re.I):
+            fails.append(f"Header {header_line!r} does not match expected week W{expected_week:02d}")
+    if expected_year is not None:
+        if str(expected_year) not in header_line:
+            fails.append(f"Header {header_line!r} does not match expected ISO year {expected_year}")
 
     section = ""
     outcomes: list[str] = []
+    status_ids: list[str] = []
     areas: list[str] = []
     unknown_areas: list[str] = []
+    hard_block_items = 0
+    seen_hard_block = False
+    seen_status = False
+
     for line in text.splitlines():
         if line.startswith("## "):
             section = line[3:].strip().lower()
+            if "hard-block" in section or "hard block" in section or "не бер" in section:
+                seen_hard_block = True
+            if "status" in section or "статус" in section:
+                seen_status = True
+            continue
+        if ("hard-block" in section or "hard block" in section or "не бер" in section) and re.match(r"^\s*[-*]\s+\S+", line):
+            bullet = re.sub(r"^\s*[-*]\s+", "", line).strip()
+            if bullet.lower() not in EMPTY_VALUES:
+                hard_block_items += 1
             continue
         if not line.strip().startswith("|") or re.match(r"^\|[\s:|-]+\|$", line.strip()):
             continue
@@ -132,13 +167,22 @@ def check_outcomes_file(path: Path) -> list[str]:
         first_low = cells[0].lower()
         if first_low in ("id", "area", "область", "области"):
             continue
-        if "outcome" in section or "обещан" in section:
+        if "status" in section or "статус" in section:
+            if not re.match(r"^O\d+$", cells[0], re.I):
+                fails.append(f"Invalid Status ID: {cells[0]!r}")
+            else:
+                status_ids.append(cells[0].upper())
+        elif "outcome" in section or "обещан" in section:
             if not re.match(r"^O\d+$", cells[0], re.I):
                 fails.append(f"Invalid outcome ID: {cells[0]!r}")
             else:
                 outcomes.append(cells[0].upper())
-                if len(cells) < 2 or not cells[1] or cells[1] in ("-", "—"):
+                if len(cells) < 2 or cells[1].strip().lower() in EMPTY_VALUES:
                     fails.append(f"Empty outcome description for {cells[0]}")
+                if len(cells) < 3 or cells[2].strip().lower() in EMPTY_VALUES:
+                    fails.append(f"Empty check criteria for {cells[0]}")
+                if len(cells) < 4 or cells[3].strip().lower() in EMPTY_VALUES:
+                    fails.append(f"Missing or placeholder issue reference for {cells[0]}")
         elif "area" in section or "област" in section:
             raw = cells[0].strip().strip("*` ")
             canon = AREA_MAP.get(raw.lower())
@@ -146,13 +190,21 @@ def check_outcomes_file(path: Path) -> list[str]:
                 unknown_areas.append(raw)
             else:
                 areas.append(canon)
-                if len(cells) < 2 or not cells[1] or cells[1] in ("-", "—"):
+                if len(cells) < 2 or cells[1].strip().lower() in EMPTY_VALUES:
                     fails.append(f"Empty goal for area {raw}")
 
     if not outcomes:
         fails.append("No outcomes defined in ## Outcomes")
     if len(outcomes) != len(set(outcomes)):
         fails.append(f"Duplicate outcome IDs: {outcomes}")
+    if not seen_hard_block or hard_block_items == 0:
+        fails.append("Missing ## Hard-block decisions entries")
+    if not seen_status or not status_ids:
+        fails.append("Missing ## Status rows")
+    elif len(status_ids) != len(set(status_ids)):
+        fails.append(f"Duplicate Status IDs: {status_ids}")
+    elif outcomes and set(outcomes) != set(status_ids):
+        fails.append(f"Outcomes {sorted(set(outcomes))} do not match Status {sorted(set(status_ids))}")
     if unknown_areas:
         fails.append(f"Unknown work areas: {unknown_areas}")
     if len(areas) != len(set(areas)):
@@ -189,12 +241,12 @@ def main() -> int:
         print(target)
         return 0
 
-    fails = check_outcomes_file(target)
+    fails = check_outcomes_file(target, expected_year=year, expected_week=week)
     ok = len(fails) == 0
     if args.as_json:
-        print(json.dumps({"ok": ok, "week": f"W{week:02d}", "failures": fails}, ensure_ascii=False, indent=2))
+        print(json.dumps({"ok": ok, "week": f"W{week:02d}", "year": year, "failures": fails}, ensure_ascii=False, indent=2))
     else:
-        print(f"PLAN CHECK W{week:02d}: {'PASS' if ok else 'FAIL'} ({len(fails)} failures)")
+        print(f"PLAN CHECK {year}-W{week:02d}: {'PASS' if ok else 'FAIL'} ({len(fails)} failures)")
         for f in fails:
             print(f"- {f}", file=sys.stderr)
     return 0 if ok else 1

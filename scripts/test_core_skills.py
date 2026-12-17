@@ -30,14 +30,17 @@ def require(cond: bool, msg: str) -> None:
 
 
 def test_zero_code_comments() -> None:
-    new_scripts = (
+    scripts = (
+        "scripts/validate_repo.py",
+        "scripts/test_weekly_rhythm.py",
+        "scripts/test_core_skills.py",
         "skills/manager/scripts/manager_fast.py",
         "skills/daily/scripts/daily_snapshot.py",
         "skills/weekly-retro/scripts/retro_snapshot.py",
         "skills/weekly-retro/scripts/retro_gate.py",
         "skills/weekly-planning/scripts/plan_check.py",
     )
-    for rel in new_scripts:
+    for rel in scripts:
         text = (ROOT / rel).read_text(encoding="utf-8")
         comments = []
         for tok in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -48,29 +51,50 @@ def test_zero_code_comments() -> None:
         require(not comments, f"{rel} has unexpected comments: {comments}")
 
 
+def test_unified_secret_redaction() -> None:
+    mf = load_module("skills/manager/scripts/manager_fast.py", "pcos_mf_sec")
+    ds = load_module("skills/daily/scripts/daily_snapshot.py", "pcos_ds_sec")
+    rs = load_module("skills/weekly-retro/scripts/retro_snapshot.py", "pcos_rs_sec")
+
+    samples = [
+        ('password="RED FLAG"', ("RED", "FLAG")),
+        ('password="RED FLAG', ("RED", "FLAG")),
+        ("password=RED FLAG", ("RED", "FLAG")),
+        ("https://example.com/a?key=RED&access_token=FLAG", ("RED", "FLAG")),
+        ('https://example.com/a?key="RED FLAG"', ("RED", "FLAG")),
+        ('{"access_token":"CANARY"}', ("CANARY",)),
+        ("github_pat_11ABCDEF0123456789_CANARY", ("CANARY", "github_pat_")),
+        ("123456789:AAH0123456789abcdef_CANARY1234567", ("CANARY", "123456789:")),
+        ("Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", ("eyJhbG",)),
+    ]
+    for label, fn in (("manager", mf.redact_text), ("daily", ds.redact), ("retro", rs.redact)):
+        for raw, leaks in samples:
+            out = fn(raw)
+            for leak in leaks:
+                require(leak not in out, f"{label} leaked {leak!r} from {raw!r} -> {out!r}")
+
+
 def test_manager_fast() -> None:
     mf = load_module("skills/manager/scripts/manager_fast.py", "pcos_manager_fast")
 
-    for raw in (
-        'password="alpha beta"',
-        'password="unclosed',
-        "https://example.com/a?key=SECRET123&access_token=TOK999",
-        "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
-        "ghp_1234567890abcdef123456",
-    ):
-        red = mf.redact_text(raw)
-        for leak in ("alpha", "beta", "unclosed", "SECRET123", "TOK999", "eyJhbG", "ghp_"):
-            require(leak not in red, f"Leak {leak!r} survived in {red!r}")
-
-    ru_body = "Intro\n## Сейчас\nГде: PR открыт\nЖдёт: ревью владельца\nОбновлено: 2026-12-16 10:00 UTC\n## Other\n"
+    ru_body = "Intro\n## Сейчас\nГде: PR открыт\nЖдёт: ревью владельца\nОбновлено: 2026-12-16 10:00 UTC token=CANARY\n## Other\n"
     en_body = "## Now\nWhere: draft ready\nWaiting: founder approval\nUpdated: 2026-12-16 10:00 UTC\n"
     p_ru = mf.parse_now_block(ru_body)
     p_en = mf.parse_now_block(en_body)
     require(p_ru["where"] == "PR открыт" and p_ru["waiting"] == "ревью владельца", f"RU parse failed: {p_ru}")
+    require("CANARY" not in p_ru["updated"], f"now_updated leaked secret: {p_ru['updated']!r}")
     require(p_en["where"] == "draft ready" and p_en["waiting"] == "founder approval", f"EN parse failed: {p_en}")
     require(mf.compute_stale_now("OPEN", "2026-12-16 10:00 UTC", "2026-12-16T10:01:00Z") is False, "within 120s must not be stale")
     require(mf.compute_stale_now("OPEN", "2026-12-16 10:00 UTC", "2026-12-16T10:05:00Z") is True, "later comment must be stale")
     require(mf.compute_stale_now("CLOSED", "2026-12-16 10:00 UTC", "2026-12-16T12:00:00Z") is False, "closed must not be stale")
+
+    parser = mf.build_parser()
+    a1 = parser.parse_args(["--owner", "alice", "--json", "search", "foo"])
+    a2 = parser.parse_args(["search", "foo", "--owner", "alice", "--json"])
+    a3 = parser.parse_args(["read", "alice/app#1", "--json"])
+    require(getattr(a1, "owner", None) == "alice" and getattr(a1, "as_json", False) is True, "prefix flags failed")
+    require(getattr(a2, "owner", None) == "alice" and getattr(a2, "as_json", False) is True, "suffix flags failed")
+    require(getattr(a3, "as_json", False) is True, "read suffix --json failed")
 
     fake_payload = {
         "data": {
@@ -80,10 +104,10 @@ def test_manager_fast() -> None:
                 "nodes": [
                     {
                         "number": 42,
-                        "title": "Fix token password=\"secret val\"",
+                        "title": 'Fix token password="secret val"',
                         "state": "OPEN",
                         "url": "https://github.com/your-github-handle/app/issues/42",
-                        "body": en_body,
+                        "body": ru_body,
                         "updatedAt": "2026-12-16T10:00:00Z",
                         "repository": {"nameWithOwner": "your-github-handle/app"},
                         "labels": {"nodes": [{"name": "W51"}]},
@@ -99,25 +123,73 @@ def test_manager_fast() -> None:
     }
     fake_proc = subprocess.CompletedProcess(args=["gh"], returncode=1, stdout=json.dumps(fake_payload), stderr="raw stderr secret")
     with mock.patch.object(subprocess, "run", return_value=fake_proc):
-        res = mf.cmd_search("your-github-handle", ["fix"], None, "all", 20)
+        res = mf.cmd_search("your-github-handle", ['fix token=QUERYSECRET'], None, "all", 20)
+    blob = json.dumps(res, ensure_ascii=False)
     require(res["ok"] is False, "partial error with rc=1 must report ok=False")
     require(len(res["issues"]) == 1, "partial data must still be parsed on rc=1")
+    for leak in ("secret", "TOPSECRET", "QUERYSECRET", "CANARY"):
+        require(leak not in blob, f"secret {leak!r} leaked in search output: {blob}")
     it = res["issues"][0]
-    require("secret" not in it["title"] and "TOPSECRET" not in json.dumps(res), "secrets leaked in search output")
     require(it["stale_now"] is True and it["epic_limit_warning"] is True and it["epic_limit_reached"] is False, f"unexpected flags: {it}")
 
 
 def test_daily_snapshot() -> None:
     ds = load_module("skills/daily/scripts/daily_snapshot.py", "pcos_daily_snapshot")
-    clean = ds.redact("Join https://zoom.us/j/123456 password=\"top secret\"")
+    clean = ds.redact('Join https://zoom.us/j/123456 password="top secret"')
     require("123456" not in clean and "top" not in clean and "[meeting-link]" in clean, f"daily redact failed: {clean}")
 
     with tempfile.TemporaryDirectory() as td:
         ws = Path(td)
-        (ws / "tasks" / "W51").mkdir(parents=True)
-        (ws / "tasks" / "W51" / "2026-12-16.md").write_text("# Day\n", encoding="utf-8")
-        loc = ds.read_local_files(ws, ds.date(2026, 12, 16), "W51")
-        require(loc["today_file"] == "tasks/W51/2026-12-16.md", f"today_file mismatch: {loc}")
+        (ws / "tasks").mkdir(parents=True)
+        (ws / "reports").mkdir(parents=True)
+        (ws / "tasks" / "2027-01-04.md").write_text("# Day\n", encoding="utf-8")
+        (ws / "reports" / "W1-plan.html").write_text("<html/>\n", encoding="utf-8")
+        loc = ds.read_local_files(ws, ds.date(2027, 1, 4), 1)
+        require(loc["today_file"] == "tasks/2027-01-04.md", f"today_file mismatch: {loc}")
+        require(loc["plan_html"] == "reports/W1-plan.html", f"W1-plan.html not found: {loc}")
+
+    empty_err = subprocess.CompletedProcess(args=["gh"], returncode=1, stdout="", stderr="auth failed")
+    with mock.patch.object(subprocess, "run", return_value=empty_err):
+        res_err = ds.fetch_github("alice", 1)
+    require(res_err["status"] == "error" and res_err["errors"], f"empty stdout rc=1 must error: {res_err}")
+
+    p1 = {
+        "data": {
+            "prs": {"issueCount": 0, "pageInfo": {"hasNextPage": False}, "nodes": []},
+            "issues": {
+                "issueCount": 2,
+                "pageInfo": {"hasNextPage": True, "endCursor": "c1"},
+                "nodes": [
+                    {
+                        "number": 1,
+                        "title": "Issue 1",
+                        "state": "OPEN",
+                        "url": "https://github.com/your-github-handle/app/issues/1",
+                        "body": "## Now\nWhere: wip\nWaiting: review\nUpdated: 2026-12-16 10:00 UTC\n",
+                        "updatedAt": "2026-12-16T10:00:00Z",
+                        "repository": {"nameWithOwner": "your-github-handle/app"},
+                        "labels": {"nodes": [{"name": "W51"}]},
+                        "comments": {"nodes": [{"createdAt": "2026-12-16T11:00:00Z"}]},
+                    }
+                ],
+            },
+        },
+        "errors": [{"message": "page1 partial err"}],
+    }
+    p2 = {
+        "data": {
+            "prs": {"issueCount": 0, "pageInfo": {"hasNextPage": False}, "nodes": []},
+            "issues": {"issueCount": 2, "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []},
+        }
+    }
+    procs = [
+        subprocess.CompletedProcess(args=["gh"], returncode=1, stdout=json.dumps(p1), stderr=""),
+        subprocess.CompletedProcess(args=["gh"], returncode=0, stdout=json.dumps(p2), stderr=""),
+    ]
+    with mock.patch.object(subprocess, "run", side_effect=procs):
+        res_p = ds.fetch_github("alice", 51)
+    require(res_p["status"] == "partial" and len(res_p["errors"]) == 1, f"page1 error lost: {res_p}")
+    require(res_p["issues"][0]["stale_now"] is True, f"stale_now not computed: {res_p['issues'][0]}")
 
 
 def test_retro_snapshot_and_gate() -> None:
@@ -126,20 +198,27 @@ def test_retro_snapshot_and_gate() -> None:
 
     y, w, s, e = rs.parse_week_bounds("W53", 2026)
     require((y, w, s.isoformat(), e.isoformat()) == (2026, 53, "2026-12-28", "2027-01-03"), "W53 2026 bounds wrong")
-    aged = rs.compute_carryover_age({"labels": ["retro:W49", "retro:W50"]}, 51)
-    require(aged["weeks_open"] == 2 and aged["stale_rollover"] is True, f"carryover aging wrong: {aged}")
+
+    c1 = rs.compute_carryover_age({"labels": ["retro:W53"]}, 2027, 1)
+    c2 = rs.compute_carryover_age({"labels": ["retro:W52", "retro:W53"]}, 2027, 1)
+    c3 = rs.compute_carryover_age({"labels": ["retro:W53", "retro:W01"]}, 2027, 2)
+    require(c1["weeks_open"] == 1 and c1["stale_rollover"] is False, f"2027-W01/[W53] wrong: {c1}")
+    require(c2["weeks_open"] == 2 and c2["stale_rollover"] is True, f"2027-W01/[W52,W53] wrong: {c2}")
+    require(c3["weeks_open"] == 2 and c3["stale_rollover"] is True, f"2027-W02/[W53,W01] wrong: {c3}")
+
+    empty_err = subprocess.CompletedProcess(args=["gh"], returncode=1, stdout="", stderr="auth failed")
+    with mock.patch.object(subprocess, "run", return_value=empty_err):
+        items, trunc, errs = rs.paginated_search("user:alice is:issue")
+    require(items == [] and trunc is True and len(errs) == 1, f"retro empty stdout must fail: {(items, trunc, errs)}")
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        good_outcomes = tmp / "W51-outcomes.md"
-        good_retro = tmp / "W51.md"
-        good_outcomes.write_text(
+        base_head = (
             "# Outcomes W51\n\n"
             "## Outcomes\n"
             "| ID | Outcome | Criteria | Issues |\n"
             "|---|---|---|---|\n"
-            "| O1 | Ship release | Tag live | #1 |\n"
-            "| O2 | Close deal | Paid | #2 |\n\n"
+            "| O1 | Ship release | Tag live | #1 |\n\n"
             "## Area Goals\n"
             "| Area | Goal |\n"
             "|---|---|\n"
@@ -154,26 +233,31 @@ def test_retro_snapshot_and_gate() -> None:
             "## Status\n"
             "| ID | Status | Evidence | Notes |\n"
             "|---|---|---|---|\n"
-            "| O1 | done | #1 closed | ok |\n"
-            "| O2 | miss | open | next week |\n",
-            encoding="utf-8",
         )
-        good_retro.write_text("## Plain-language summary\nGood week.\n", encoding="utf-8")
+        good_outcomes = tmp / "W51-outcomes.md"
+        good_outcomes.write_text(base_head + "| O1 | done | #1 closed | ok |\n", encoding="utf-8")
+        good_retro = tmp / "W51.md"
+        good_retro.write_text("## Plain-language summary\nShipped release cleanly.\n", encoding="utf-8")
         require(rg.validate_outcomes(good_outcomes) == [], f"valid outcomes failed: {rg.validate_outcomes(good_outcomes)}")
         require(rg.validate_retro_log(good_retro) == [], f"valid retro failed: {rg.validate_retro_log(good_retro)}")
 
-        bad_dup = tmp / "dup-outcomes.md"
-        bad_dup.write_text(good_outcomes.read_text(encoding="utf-8") + "| O1 | done |||\n", encoding="utf-8")
-        require(len(rg.validate_outcomes(bad_dup)) > 0, "duplicate trailing-pipe row must fail gate")
+        for bad_row in ("| O1 | done |||\n", "| O1 | | missing | ok |\n", "| O1 | undone | #1 | ok |\n"):
+            p_bad = tmp / "bad-row.md"
+            p_bad.write_text(base_head + bad_row, encoding="utf-8")
+            require(len(rg.validate_outcomes(p_bad)) > 0, f"bad row passed gate: {bad_row!r}")
 
-        bad_placeholder = tmp / "ph-outcomes.md"
-        bad_placeholder.write_text(good_outcomes.read_text(encoding="utf-8") + "\n<!-- PLACEHOLDER -->\n", encoding="utf-8")
-        require(len(rg.validate_outcomes(bad_placeholder)) > 0, "HTML comment placeholder must fail gate")
+        p_html = tmp / "bad-html.md"
+        p_html.write_text(good_outcomes.read_text(encoding="utf-8") + "\n<!-- weekly area goal -->\n", encoding="utf-8")
+        require(len(rg.validate_outcomes(p_html)) > 0, "HTML template comment must fail gate")
 
-        bad_7areas = tmp / "seven-outcomes.md"
-        bad_7areas.write_text(good_outcomes.read_text(encoding="utf-8").replace("| Research | Benchmark tokens |\n", ""), encoding="utf-8")
-        fails_7 = rg.validate_outcomes(bad_7areas)
-        require(any("research" in f.lower() for f in fails_7), f"missing Research must fail gate: {fails_7}")
+        p_empty_log = tmp / "empty-retro.md"
+        p_empty_log.write_text("## Retro W53\n", encoding="utf-8")
+        require(len(rg.validate_retro_log(p_empty_log)) > 0, "heading-only retro log must fail gate")
+
+        require(len(rg.check_open_week_issues("", 53)) > 0, "missing owner must fail online gate")
+        null_proc = subprocess.CompletedProcess(args=["gh"], returncode=0, stdout='{"data":null}', stderr="")
+        with mock.patch.object(subprocess, "run", return_value=null_proc):
+            require(len(rg.check_open_week_issues("alice", 53)) > 0, "null GraphQL data must fail online gate")
 
 
 def test_plan_check() -> None:
@@ -183,28 +267,44 @@ def test_plan_check() -> None:
         out_ru = tmp / "W52-outcomes.md"
         y, w, s, e = pc.parse_week("W52", 2026)
         out_ru.write_text(pc.scaffold_markdown(y, w, s, e, "ru"), encoding="utf-8")
-        require(len(pc.check_outcomes_file(out_ru)) > 0, "unfilled scaffold must fail check")
+        require(len(pc.check_outcomes_file(out_ru, expected_year=2026, expected_week=52)) > 0, "unfilled scaffold must fail")
 
         filled = out_ru.read_text(encoding="utf-8")
         filled = filled.replace("<!-- измеримый итог -->", "Выпустить релиз")
         filled = filled.replace("<!-- артефакт/Proof -->", "PR merged")
+        filled = filled.replace("| #N |", "| #42 |")
         filled = filled.replace("<!-- цель области -->", "Сделать шаг недели")
         filled = filled.replace("<!-- что сознательно не берём на этой неделе -->", "Без новых экспериментов")
         out_ru.write_text(filled, encoding="utf-8")
-        require(pc.check_outcomes_file(out_ru) == [], f"filled RU 8-area plan failed: {pc.check_outcomes_file(out_ru)}")
+        require(pc.check_outcomes_file(out_ru, expected_year=2026, expected_week=52) == [], f"filled RU failed: {pc.check_outcomes_file(out_ru, 2026, 52)}")
+
+        require(len(pc.check_outcomes_file(out_ru, expected_year=2027, expected_week=1)) > 0, "wrong week/year must fail")
+
+        bad_n = tmp / "bad-n.md"
+        bad_n.write_text(filled.replace("| #42 |", "| #N |"), encoding="utf-8")
+        require(len(pc.check_outcomes_file(bad_n, 2026, 52)) > 0, "#N placeholder must fail")
+
+        bad_sec = tmp / "bad-sec.md"
+        bad_sec.write_text(filled + "\nhttps://example.com/?access_token=CANARY\n", encoding="utf-8")
+        require(len(pc.check_outcomes_file(bad_sec, 2026, 52)) > 0, "secret in outcomes must fail")
+
+        bad_no_hb = tmp / "bad-hb.md"
+        bad_no_hb.write_text(filled.split("## Hard-block decisions")[0], encoding="utf-8")
+        require(len(pc.check_outcomes_file(bad_no_hb, 2026, 52)) > 0, "missing Hard-block & Status must fail")
 
         leaked = tmp / "leaked.md"
         leaked.write_text(filled + "\nSee " + "/" + "Users/alice/secret.md\n", encoding="utf-8")
-        require(any("Private" in f for f in pc.check_outcomes_file(leaked)), "private path leak must fail plan_check")
+        require(any("Private" in f for f in pc.check_outcomes_file(leaked, 2026, 52)), "private path leak must fail")
 
 
 def main() -> None:
     test_zero_code_comments()
+    test_unified_secret_redaction()
     test_manager_fast()
     test_daily_snapshot()
     test_retro_snapshot_and_gate()
     test_plan_check()
-    print("OK: core skills tests passed (manager_fast, daily_snapshot, retro_snapshot, retro_gate, plan_check, 0 comments)")
+    print("OK: core skills tests passed (redaction, CLI flags, GraphQL errors, ISO W53/W01, retro_gate, plan_check, 0 comments)")
 
 
 if __name__ == "__main__":

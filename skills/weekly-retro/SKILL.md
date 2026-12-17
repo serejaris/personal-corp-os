@@ -10,7 +10,7 @@ For file-only workspaces without GitHub, use `retro`.
 **Output language:** match user's language (natural Russian or English, never caveman prose in replies or retro docs).
 
 ## Setup (in project `AGENTS.md` / `CLAUDE.md`)
-Configure: `owner` (or `PERSONAL_CORP_OWNER`), repo list, `retro_log_path` (default `retros/`), canonical data files, task-to-repo routing, optional Project board (opt-in only; default none), and the **8 Work Areas**:
+Configure: `owner` (or `PERSONAL_CORP_OWNER`), repo list, `retro_log_path` (default `reports/`, aligned with `weekly-planning` outcomes), canonical data files, task-to-repo routing, optional Project board (opt-in only; default none), and the **8 Work Areas**:
 1. `Delivery` (`Обучение и проведение`)
 2. `Sales` (`Продажи, деньги и партнёрства`)
 3. `Systems` (`Системы, агенты и операции`)
@@ -30,7 +30,7 @@ Retro = look back + close week to zero open `W{NN}` items. Planning = look forwa
 4. **No fabrication & numbers hierarchy:** live DB/API (1) > dated canonical file (2) > notes (3); verbal founder numbers → cross-check against #1–2 and surface any divergence before writing.
 5. **Plain-language summary first:** top section of `W{NN}.md` tells week's story in plain human words without issue IDs or internal tags.
 6. **Phase 2 writes ONLY to `W{NN}.md`:** zero issue creation, CRM edits, or canonical mutations during interview. Batch issues in Phase 5, canonical updates in Phase 6.
-7. **All 8 Work Areas + Outcomes Scorecard required:** read `W{NN}-outcomes.md` before Phase 2; verify every `done` row with live evidence. Money/revenue outcomes are binary (`done` or `miss` — never `partial`).
+7. **All 8 Work Areas + Outcomes Scorecard required:** read `$RETRO_LOG_PATH/W{NN}-outcomes.md` before Phase 2; verify every `done` row with live evidence. Money/revenue outcomes are binary (`done` or `miss` — never `partial`).
 8. **Zero open `W{NN}` / `retro:W{NN}` items before Phase 6:** every item gets 1 of 4 terminal decisions (`close`, `drop`, `promote`, `spillover` with explicit causal reason). Leaving items hanging is forbidden.
 9. **No stale rollover & `DECLINE` check:** 3rd consecutive spillover (`weeks_open >= 2`) is forbidden — force `close`/`drop`/`promote`. Before spilling over any person-dependent task, check latest direct comms; explicit `DECLINE` forbids spillover → `drop` (`not_planned`) with proof.
 10. **Outbound safety:** never send messages to 3rd parties without explicit user approval on exact text.
@@ -38,14 +38,14 @@ Retro = look back + close week to zero open `W{NN}` items. Planning = look forwa
 ## Phase 1: Parallel Gather (Pre-Interview)
 Create/open `$RETRO_LOG_PATH/W{NN}.md` first, then run 1 parallel snapshot:
 ```bash
-python3 skills/weekly-retro/scripts/retro_snapshot.py --week W{NN} --year YYYY --owner "${PERSONAL_CORP_OWNER:-}" --workspace .
+python3 skills/weekly-retro/scripts/retro_snapshot.py --week W{NN} --year YYYY --owner "${PERSONAL_CORP_OWNER:-}" --workspace . --retro-dir reports
 ```
-- Computes exact ISO week bounds (handles `W01` → prior year `W52`/`W53`), scans repos in parallel, runs paginated GraphQL for open `W{NN}` + updated week issues + `retro:W*` carry-over with age (`stale_rollover: true` at `2+` weeks), and parses `W{NN}-outcomes.md`.
-- Show compact summary (wins, carry-over table by age, collector gaps). Optional: ask for calendar export/screenshot if calendar CLI unavailable.
+- Computes exact ISO week bounds (handles `W01` → prior year `W52`/`W53`), scans repos in parallel, runs paginated GraphQL for open `W{NN}` + updated week issues + `retro:W*` carry-over with exact calendar age (`stale_rollover: true` at `2+` weeks), and locates `W{NN}-outcomes.md` (checks `--retro-dir`, `reports/`, `retros/`).
+- Show compact summary (wins, carry-over table by age, collector errors/truncation). Optional: ask for calendar export/screenshot if calendar CLI unavailable.
 
 ## Phase 1.5: Outcomes Scorecard & 8 Areas (Pre-Interview)
-1. Read `W{NN}-outcomes.md`. Missing → STOP, ask user: (a) reconstruct retroactively with `**Reconstructed:** YYYY-MM-DD (no original plan)`, or (b) skip scorecard explicitly.
-2. Verify live evidence per row (`gh`/git/canonical files) and fill `## Status`: `done` · `partial` (never for money) · `miss` · `spillover` · `dropped`.
+1. Read `W{NN}-outcomes.md`. Missing → STOP, ask user: (a) reconstruct retroactively with `**Reconstructed:** YYYY-MM-DD (no original plan)`, or (b) skip scorecard explicitly (requires `--allow-missing-outcomes` at Phase 6 gate).
+2. Verify live evidence per row (`gh`/git/canonical files) and fill `## Status`: exact token (`done` · `partial` [never for money] · `miss` · `spillover` · `dropped`) + non-empty Evidence.
 3. Assess all **8 Work Areas** (`moved` / `flat` / `dropped` / `promoted`).
 4. Bring ONLY `miss`/`partial`/`spillover` + 8 Areas into Phase 2 (skip proven `done` rows).
 
@@ -75,5 +75,5 @@ Verify open count = **0** before Phase 6.
 ```bash
 python3 skills/weekly-retro/scripts/retro_gate.py --week W{NN} --outcomes "$RETRO_LOG_PATH/W{NN}-outcomes.md" --retro "$RETRO_LOG_PATH/W{NN}.md" --owner "${PERSONAL_CORP_OWNER:-}"
 ```
-Pass `--offline` if running without GitHub. Gate checks: zero placeholders (including HTML comments), all 8 Work Areas present & unique, `Outcomes` ↔ `Status` IDs match 1:1, summary present, open `W{NN}` = 0.
+Pass `--offline` ONLY in non-GitHub workspaces (online mode fails if `--owner` / `PERSONAL_CORP_OWNER` is empty). Pass `--allow-missing-outcomes` ONLY if founder explicitly chose to skip scorecard in Phase 1.5. Gate enforces: zero placeholders/HTML comments, all 8 Work Areas unique + filled, `Outcomes` ↔ `Status` IDs 1:1 with exact status & non-empty evidence, non-empty retro summary, open `W{NN}` = 0.
 3. Show diff of changed files; ask `"Commit changes?"` (`docs: weekly retro WNN`); never push without explicit request.

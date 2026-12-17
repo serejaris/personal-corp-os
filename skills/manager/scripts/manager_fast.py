@@ -14,12 +14,12 @@ from pathlib import Path
 SECRET_RE = re.compile(
     r"(?i)("
     r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{12,}\b|"
-    r"\bgithub_pat_[A-Za-z0-9_]{20,}\b|"
+    r"\bgithub_pat_[A-Za-z0-9_]{16,}\b|"
     r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b|"
     r"\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|"
     r"\b\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
-    r"(?:[?&](?:token|access_token|api_key|apikey|key|secret|password|sig|signature|auth)=[^&\s\"'<>]+)|"
-    r"\b(?:password|passwd|secret|api_key|apikey|access_token|token)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^\s&\"'<>]+)"
+    r"[?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|sig|signature|auth)\s*=\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^&\s\"'<>]+)|"
+    r"(?:[\"']?(?:password|passwd|secret|api_key|apikey|access_token|token)[\"']?)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^,&;\n\}\]\)]+)"
     r")"
 )
 ISSUE_REF_RE = re.compile(r"^(?:https://github\.com/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(?:/issues/|#)(\d+)/?$")
@@ -68,7 +68,7 @@ def parse_now_block(body: str | None) -> dict[str, str]:
         elif low.startswith(("ждёт:", "ждет:", "waiting:")):
             result["waiting"] = redact_text(stripped.split(":", 1)[1].strip(), 180)
         elif low.startswith(("обновлено:", "updated:")):
-            result["updated"] = stripped.split(":", 1)[1].strip()
+            result["updated"] = redact_text(stripped.split(":", 1)[1].strip(), 64)
     return result
 
 
@@ -128,6 +128,8 @@ def run_gh_graphql(query: str, variables: dict[str, object] | None = None, timeo
     safe_errors = [{"message": redact_text(str(e.get("message") if isinstance(e, dict) else e), 180)} for e in errors]
     if proc.returncode != 0 and not safe_errors:
         safe_errors = [{"message": f"gh graphql failed with exit code {proc.returncode}"}]
+    if proc.returncode == 0 and payload.get("data") is None and not safe_errors:
+        safe_errors = [{"message": "gh graphql returned null data"}]
     return {"data": payload.get("data"), "errors": safe_errors, "rc": proc.returncode}
 
 
@@ -169,9 +171,9 @@ def normalize_issue_node(node: dict) -> dict | None:
         proj = item.get("project") or {}
         status = (item.get("fieldValueByName") or {}).get("name") or ""
         if proj.get("title") or proj.get("number"):
-            projects.append(f"{proj.get('title') or '#' + str(proj.get('number'))}:{status or 'empty'}")
+            projects.append(redact_text(f"{proj.get('title') or '#' + str(proj.get('number'))}:{status or 'empty'}", 120))
     labels = [
-        lbl.get("name")
+        redact_text(lbl.get("name"), 60)
         for lbl in (((node.get("labels") or {}).get("nodes")) or [])
         if isinstance(lbl, dict) and lbl.get("name")
     ]
@@ -183,7 +185,7 @@ def normalize_issue_node(node: dict) -> dict | None:
         "number": number,
         "title": redact_text(node.get("title"), 160),
         "state": state,
-        "url": node.get("url") or "",
+        "url": redact_text(node.get("url") or "", 240),
         "labels": labels,
         "parent": parent_ref,
         "sub_total": sub_total,
@@ -252,10 +254,13 @@ def cmd_search(owner: str, terms: list[str], repo: str | None, state: str, limit
             if norm:
                 items.append(norm)
                 dedup[norm["ref"]] = norm
-        grouped[term] = {"count": block.get("issueCount", len(items)), "items": items}
+        safe_key = redact_text(term, 120) or f"q{idx}"
+        if safe_key in grouped:
+            safe_key = f"{safe_key}#{idx}"
+        grouped[safe_key] = {"count": block.get("issueCount", len(items)), "items": items}
     return {
-        "ok": res["rc"] == 0 and not res["errors"],
-        "owner": owner,
+        "ok": res["rc"] == 0 and not res["errors"] and res.get("data") is not None,
+        "owner": redact_text(owner, 80),
         "truncated": truncated,
         "errors": res["errors"],
         "total_unique": len(dedup),
@@ -296,7 +301,7 @@ def cmd_read(owner: str, refs: list[str]) -> dict:
         if norm:
             issues.append(norm)
     return {
-        "ok": res["rc"] == 0 and not res["errors"] and not invalid,
+        "ok": res["rc"] == 0 and not res["errors"] and not invalid and res.get("data") is not None,
         "invalid": invalid,
         "errors": res["errors"],
         "issues": issues,
@@ -383,21 +388,23 @@ def format_table(issues: list[dict]) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Fast batched GitHub GraphQL reader for Personal Corp manager.")
-    p.add_argument("--owner", help="GitHub owner/org handle (or env PERSONAL_CORP_OWNER / gh auth user).")
-    p.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output.")
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--owner", default=argparse.SUPPRESS, help="GitHub owner/org handle (or env PERSONAL_CORP_OWNER / gh auth user).")
+    common.add_argument("--json", action="store_true", dest="as_json", default=argparse.SUPPRESS, help="Emit JSON output.")
+
+    p = argparse.ArgumentParser(description="Fast batched GitHub GraphQL reader for Personal Corp manager.", parents=[common])
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    ps = sub.add_parser("search", help="Batched GraphQL search across 1..8 terms.")
+    ps = sub.add_parser("search", help="Batched GraphQL search across 1..8 terms.", parents=[common])
     ps.add_argument("terms", nargs="+")
     ps.add_argument("--repo", help="Optional repository filter (name or owner/name).")
     ps.add_argument("--state", choices=("open", "closed", "all"), default="all")
     ps.add_argument("--limit", type=int, default=30)
 
-    pr = sub.add_parser("read", help="Read 1..20 issues in one GraphQL call.")
+    pr = sub.add_parser("read", help="Read 1..20 issues in one GraphQL call.", parents=[common])
     pr.add_argument("refs", nargs="+")
 
-    pt = sub.add_parser("track", help="Read full epic tree or search track + workspace mentions.")
+    pt = sub.add_parser("track", help="Read full epic tree or search track + workspace mentions.", parents=[common])
     pt.add_argument("target")
     pt.add_argument("--workspace", default=".", help="Workspace directory to scan for local mentions.")
     return p
@@ -405,7 +412,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = build_parser().parse_args()
-    owner = detect_owner(args.owner)
+    owner = detect_owner(getattr(args, "owner", None))
+    as_json = bool(getattr(args, "as_json", False))
     if args.cmd == "search":
         res = cmd_search(owner, args.terms, args.repo, args.state, args.limit)
     elif args.cmd == "read":
@@ -414,7 +422,7 @@ def main() -> int:
         ws = Path(args.workspace).expanduser().resolve() if args.workspace else None
         res = cmd_track(owner, args.target, ws)
 
-    if args.as_json:
+    if as_json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
         issues = res.get("issues") or ([res["root"]] if res.get("root") else []) + list(res.get("sub_issues") or [])
