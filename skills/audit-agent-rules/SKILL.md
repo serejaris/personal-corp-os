@@ -47,5 +47,5 @@ Inspect agent rule files and startup skill catalog in the current folder; output
 - Hard bans that cannot rely on prompt compliance (no push, no delete) → recommend harness settings/hooks, keep rule line as explanation.
 
 ## Sources
-- Anthropic memory/best-practices/skills: `https://code.claude.com/docs/en/memory`, `/best-practices`, `/skills`, `https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills`
-- OpenAI Codex AGENTS.md & skills: `https://learn.chatgpt.com/docs/agent-configuration/agents-md`, `/build-skills`
+- Anthropic memory, best practices, skills, and Agent Skills: https://code.claude.com/docs/en/memory · https://code.claude.com/docs/en/best-practices · https://code.claude.com/docs/en/skills · https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills
+- OpenAI Codex AGENTS.md & skills: https://learn.chatgpt.com/docs/agent-configuration/agents-md · https://learn.chatgpt.com/docs/build-skills

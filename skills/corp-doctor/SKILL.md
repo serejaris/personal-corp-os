@@ -51,8 +51,9 @@ done | sort -u
 - 1 match → `HQ`, parent dir = `ROOT`. Multiple → ask in 1 line. Inside existing dept → follow `../<HQ>` in its rules. None → run Phase 5 first.
 
 ### 3.2 Name, Preflight & Ready Templates
+- Collect missing inputs: department name, domain, and (if GitHub repo requested) GitHub owner/org (`OWNER`).
 - Slug: lowercase ASCII `corp-<domain>` (propose English slug if user named domain in Russian).
-- Read-only check: folder `$ROOT/$SLUG` free, domain not already owned in HQ map (if GitHub requested, repo free too).
+- **Read-only preflight:** verify `$ROOT/$SLUG` is free, domain is not already owned in HQ map, and if GitHub requested verify repo `$OWNER/$SLUG` does not exist (`gh repo view "$OWNER/$SLUG"`). Show preflight results + dry-run plan (exact files/repo to create) and wait for confirmation before writing.
 - If folder already exists: skip scaffold, add only missing `tasks/`, `.gitignore` (append missing lines only, keep user's lines), `CONTEXT.md`, glossary section in `AGENTS.md`, two-way link (3.5), and verify (3.6).
 - **Ready templates** inside `<this-skill-dir>/templates/`:
   - `templates/corp-research/` — research/intel: 8 rules, `INDEX.md`, `tags.md`, dept skill `corp-research`.
@@ -73,15 +74,32 @@ git -C "$D" init -b main
 - **Windows links:** `CLAUDE.md` contains single line `@AGENTS.md`; skill folder uses `cmd /c mklink /J .claude\skills .agents\skills`.
 - **`.gitignore` first:** blocks `.env`, keys, video/audio/Zoom recordings, archives (>50 MB rule prevents commit loops).
 - **Blank skeleton `$D/AGENTS.md`:** `# <slug>`, link to `../<HQ>`, `## Purpose` (placeholder), `## Canon` (placeholder), `## Glossary` (`CONTEXT.md` — read before work, update on agreed terms; fill terms user already stated, never invent), `## Tasks` (`tasks/`), `## Boundaries` (no secrets/media >50 MB, no copying dept files, no duplicating HQ map), `## Check` (`git diff --check`). `$D/README.md`: 1-line domain summary pointing to `AGENTS.md`.
-- **From `templates/corp-research/`:** copy `INDEX.md`, `tags.md`; `sed "s|<HQ>|$(basename "$HQ")|g" "$T/AGENTS.md" > "$D/AGENTS.md"`; copy `skills/corp-research/SKILL.md.tmpl` → `$D/.agents/skills/corp-research/SKILL.md`.
-- **From `templates/corp-it/`:** substitute `<HQ>` in `AGENTS.md` and `<slug>` in `CONTEXT.md`; copy `agents/`, `devices/`, `skills/.` → `$D/.agents/skills/`; rename every `SKILL.md.tmpl` → `SKILL.md`; `chmod +x "$D"/.agents/skills/device-inventory/scripts/*.sh`. Tell user: start with one laptop via `device-inventory` (prompt in `devices/README.md`; never hand-fill snapshot data).
+- **From `templates/corp-research/`:**
+  ```sh
+  T="<skill-dir>/templates/corp-research"
+  cp "$T/INDEX.md" "$T/tags.md" "$D/"
+  sed "s|<HQ>|$(basename "$HQ")|g" "$T/AGENTS.md" > "$D/AGENTS.md"
+  mkdir -p "$D/.agents/skills/corp-research"
+  cp "$T/skills/corp-research/SKILL.md.tmpl" "$D/.agents/skills/corp-research/SKILL.md"
+  ```
+- **From `templates/corp-it/`:** copy `agents/` and `devices/` to `$D/` (department root) and `skills/.` to `$D/.agents/skills/`:
+  ```sh
+  T="<skill-dir>/templates/corp-it"
+  sed "s|<HQ>|$(basename "$HQ")|g" "$T/AGENTS.md" > "$D/AGENTS.md"
+  sed "s|<slug>|$SLUG|g" "$T/CONTEXT.md" > "$D/CONTEXT.md"
+  cp -R "$T/agents" "$T/devices" "$D/"
+  cp -R "$T/skills/." "$D/.agents/skills/"
+  find "$D/.agents/skills" -name 'SKILL.md.tmpl' | while read -r f; do mv "$f" "${f%.tmpl}"; done
+  chmod +x "$D"/.agents/skills/device-inventory/scripts/*.sh
+  ```
+  Tell user: start with one laptop via `device-inventory` (prompt in `devices/README.md`; never hand-fill snapshot data).
 - Note: inner template skills stay `.tmpl` inside the plugin so plugin installers ignore them.
 - Commit: `git -C "$D" add -A && git -C "$D" commit -m "chore: init $SLUG"`.
 
 ### 3.4 Private GitHub Repo (Optional)
-Run ONLY if user asked for GitHub / Level 2 (`gh auth status` required). Never propose public visibility:
+Run ONLY if user asked for GitHub / Level 2 (`gh auth status` + confirmed `OWNER` required). Never propose public visibility:
 ```sh
-gh repo create "$SLUG" --private --source "$D" --remote origin --push
+gh repo create "${OWNER:+$OWNER/}$SLUG" --private --source "$D" --remote origin --push
 ```
 
 ### 3.5 Two-Way Link
@@ -90,10 +108,10 @@ gh repo create "$SLUG" --private --source "$D" --remote origin --push
 Commit HQ map change alone.
 
 ### 3.6 Verify & Report
-Verify symlinks/imports, `tasks/`, `.gitignore` (`git check-ignore -q zoom.mp4 .env`), `CONTEXT.md` referenced in `AGENTS.md`, and both directional links (`../<HQ>` ↔ `../<slug>`). Report `✓/✗` table, added HQ map line, and what user fills next (purpose/canon/glossary — optionally via `grill-me`).
+Verify symlinks/imports, `tasks/`, `.gitignore` (`git -C "$D" check-ignore -q zoom.mp4 && git -C "$D" check-ignore -q .env`), `CONTEXT.md` referenced in `AGENTS.md`, and both directional links (`../<HQ>` ↔ `../<slug>`). Report `✓/✗` table, added HQ map line, and what user fills next (purpose/canon/glossary — optionally via `grill-me`).
 
 ### 3.7 Adding a Skill to a Department
-Place at `$D/.agents/skills/<kebab-name>/SKILL.md` (Claude Code reads via `.claude/skills` → `/<name>`; Codex reads `.agents/skills` → `$<name>` after restart). Warn on collision with `~/.claude/skills` or `~/.agents/skills`. Never duplicate dept rules inside skill; reference `AGENTS.md`. Commit and verify discovery from dept folder.
+Place at `$D/.agents/skills/<kebab-name>/SKILL.md` with YAML frontmatter `name` (lowercase ASCII kebab-case matching folder) and `description` (what it does + trigger phrases). Ensure `.claude/skills -> ../.agents/skills` (or Windows junction per 3.3) exists; create it if missing. (Claude Code calls `/<name>`; Codex calls `$<name>` after restart.) Warn on collision with `~/.claude/skills` or `~/.agents/skills`. Never duplicate dept rules inside skill; reference `AGENTS.md`. Commit and verify discovery from dept folder.
 
 ## 4. Route Task
 One task lives in one owner repo/department:

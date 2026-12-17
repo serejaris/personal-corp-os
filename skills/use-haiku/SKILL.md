@@ -11,7 +11,7 @@ Haiku 5.5 = fast, cheap scouting hands for the orchestrator. Decisions, code edi
 ## Delegate vs Keep
 - **Delegate:** server status via ready read-only commands (`ssh`, logs, `pgrep`, `mode=ro` DB); repo lookup (`file:line` definitions/callers); summarizing long files/search dumps; running tests and reporting failures only; visual screenshot/frame checklist checks.
 - **Keep:** code/canon edits; plans/architecture/trade-offs; PR review / "done" verdict; dead-code deletion claims (require orchestrator check); human-facing writing (posts, emails, scripts — issue/ticket text is OK).
-- **Cost & capability anchor:** `$0.10/$0.50` per 1M tokens ≤100K (`$0.50/$2.50` >100K; 1M window, 128K output — ~20× cheaper than Sonnet 5.5, ~40× cheaper than Opus 5.5; Terminal-Bench 4.0: 39.2% vs Sonnet 70.6%).
+- **Cost & capability anchor** (verified 2026-11-22; sources: [Prompting Haiku 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5), [Haiku 5.5 overview](https://platform.claude.com/docs/en/models/haiku-5-5/overview), [Claude Code subagents](https://docs.anthropic.com/en/docs/claude-code/subagents)): `$0.10/$0.50` per 1M tokens ≤100K (`$0.50/$2.50` >100K; 1M window, 128K output — ~20× cheaper than Sonnet 5.5, ~40× cheaper than Opus 5.5; Terminal-Bench 4.0: 39.2% vs Sonnet 70.6%).
 
 ## Invocation Rules
 - Always pass `model: "haiku"` explicitly on the `Agent` call (overrides agent file, `CLAUDE_CODE_SUBAGENT_MODEL`, and session model).

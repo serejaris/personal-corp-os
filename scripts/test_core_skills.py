@@ -329,15 +329,26 @@ def test_validate_repo_guards() -> None:
     vr = load_module("scripts/validate_repo.py", "pcos_validate_repo")
     for bad in (
         "See " + "/" + "Users/alice/secret.md",
+        '"' + "/" + 'Users/Alice"',
+        "/" + "Users/Алиса/repo",
         "Path " + "~" + "/Documents/hq",
-        "Repo " + "sereja" + "ris/hq#1",
-        "Repo https://github.com/" + "sereja" + "ris/personal-corp-os-private",
+        "Path " + "~" + "/documents/hq",
         "Board PVT_kwDO123",
+        "Token ghp_" + "X" * 36,
+        "Token ghs_" + "X" * 36,
+        "Token sk-proj-" + "X" * 24,
         "Token github_pat_11ABCDEF0123456789_CANARY",
         "https://api.telegram.org/bot123456789:AAH0123456789abcdef_CANARY1234567/getMe",
         "-----BEGIN OPENSSH PRIVATE KEY-----",
     ):
         require(bool(vr.check_skill_text_privacy(bad, strict=False)), f"active skill guard missed: {bad!r}")
+        require(bool(vr.check_skill_text_privacy(bad, strict=True)), f"strict skill guard missed: {bad!r}")
+    for bad_repo in (
+        "Repo " + "sereja" + "ris/hq#1",
+        "Repo https://github.com/" + "sereja" + "ris/personal-corp-os-private",
+    ):
+        require(bool(vr.check_skill_text_privacy(bad_repo, strict=False)), f"active repo guard missed: {bad_repo!r}")
+        require(bool(vr.check_skill_text_privacy(bad_repo, strict=True)), f"strict repo guard missed: {bad_repo!r}")
     for ok in (
         "git clone https://github.com/" + "sereja" + "ris/personal-corp-os.git",
         "git clone https://github.com/" + "sereja" + "ris/agent-starter.git",
@@ -346,10 +357,27 @@ def test_validate_repo_guards() -> None:
     ):
         require(not vr.check_skill_text_privacy(ok, strict=False), f"active skill guard false positive: {ok!r}")
     dead = vr.find_dead_readme_skill_links(
-        "[ok](./skills/daily/) [gone](./skills/ghost/) https://example.com/tree/main/skills/old-one",
+        "[ok](./skills/daily/) [exp](./experimental/skills/avatar/) [a](skills/ghost-a/) [b](./skills/ghost-b/) https://example.com/tree/main/skills/old-one",
         ["daily", "manager"],
     )
-    require(dead == ["ghost", "old-one"], f"dead readme link check wrong: {dead}")
+    require(dead == ["ghost-b", "old-one", "ghost-a"], f"dead readme link check wrong: {dead}")
+    dead_exp = vr.find_dead_experimental_links(
+        "[ok](skills/avatar/) [a](./skills/ghost-a/) [b](skills/ghost-b)",
+        ["avatar"],
+    )
+    require(dead_exp == ["ghost-a", "ghost-b"], f"dead experimental link check wrong: {dead_exp}")
+    with tempfile.TemporaryDirectory() as td:
+        sdir = Path(td) / "demo"
+        (sdir / "assets" / "templates" / "a").mkdir(parents=True)
+        (sdir / "SKILL.md").write_text("---\nname: demo\ndescription: ok\n---\n", encoding="utf-8")
+        (sdir / "assets" / "templates" / "a" / "SKILL.md").write_text("nested", encoding="utf-8")
+        nested = vr.find_nested_skill_files(sdir)
+        require(len(nested) == 1, f"nested SKILL.md check missed assets/templates: {nested}")
+        broken = vr.find_broken_skill_links(
+            '[x](../ghost/SKILL.md "title")\n\n[ref]: references/missing.md\n',
+            sdir,
+        )
+        require(broken == ["../ghost/SKILL.md", "references/missing.md"], f"broken skill link check wrong: {broken}")
 
 
 def main() -> None:

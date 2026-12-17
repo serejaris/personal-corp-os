@@ -40,23 +40,22 @@ MANAGER_ALLOWED_FILES = {
 
 CORE_PRIVACY_SKILLS = ("daily", "retro", "weekly-retro", "weekly-planning", "manager")
 
-STRICT_PRIVACY_PATTERNS = (
-    r"/Users/[^/\s]+/",
-    r"~/Documents/",
-    r"PVT(?:I|SSF)?_",
-    r"github\.com/(?!your-github-handle(?:/|$))[^/\s]+/",
-    r"(?i)\bsereja" + r"ris\b",
-    r"process-logs/",
-)
-
-ACTIVE_SKILL_PRIVACY_PATTERNS = (
-    r"/Users/[A-Za-z0-9._-]+/",
-    r"~/Documents/",
+COMMON_PRIVACY_PATTERNS = (
+    r"(?<![A-Za-z0-9_])/Users/[^/\s|`'\"\\)]+",
+    r"(?i)~/Documents/",
     r"PVT(?:I|SSF)?_",
     r"process-logs/",
-    r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9_-]{20,})\b",
+    r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:ant|proj|live|test)-[A-Za-z0-9_-]{16,})\b",
     r"\d{7,12}:[A-Za-z0-9_-]{25,}",
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+)
+
+STRICT_ONLY_PATTERNS = (
+    r"github\.com/(?!your-github-handle(?:/|$))[^/\s]+/",
+    r"(?i)\bsereja" + r"ris\b",
+)
+
+ACTIVE_ONLY_PATTERNS = (
     r"(?i)\bsereja" + r"ris/(?!(?:personal-corp-os(?:\.git)?|agent-starter(?:\.git)?|visual-grammar(?:\.git)?)(?=[/\s)`'\"#]|$))",
 )
 
@@ -115,15 +114,25 @@ def validate_simple_frontmatter(block: str, path: Path) -> dict[str, str]:
 
 def find_broken_skill_links(body: str, skill_dir: Path) -> list[str]:
     stripped = re.sub(r"```.*?```", "", body, flags=re.DOTALL)
+    stripped = re.sub(r"~~~.*?~~~", "", stripped, flags=re.DOTALL)
     stripped = re.sub(r"`[^`\n]+`", "", stripped)
+    targets: list[str] = []
+    for m in re.finditer(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)\s]+)?(?:\s+[^)]*)?\)", stripped):
+        targets.append(m.group(1))
+    for m in re.finditer(r"^\s*\[[^\]]+\]:\s*<?([^>#\s]+)>?", stripped, flags=re.MULTILINE):
+        targets.append(m.group(1))
     broken: list[str] = []
-    for m in re.finditer(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]+)?\)", stripped):
-        target = m.group(1)
+    for target in targets:
         if target.startswith(("http://", "https://", "mailto:")):
             continue
-        if not (skill_dir / target).exists():
+        if not (skill_dir / target).exists() and target not in broken:
             broken.append(target)
     return broken
+
+
+def find_nested_skill_files(skill_dir: Path) -> list[Path]:
+    root_skill = skill_dir / "SKILL.md"
+    return sorted(p for p in skill_dir.rglob("SKILL.md") if p != root_skill)
 
 
 def validate_skills() -> list[str]:
@@ -144,13 +153,11 @@ def validate_skills() -> list[str]:
         broken = find_broken_skill_links(body, skill_dir)
         if broken:
             fail(f"{skill_path.relative_to(ROOT)} has broken relative links: {', '.join(broken)}")
-        templates_dir = skill_dir / "templates"
-        if templates_dir.is_dir():
-            for nested in templates_dir.rglob("SKILL.md"):
-                fail(
-                    f"{nested.relative_to(ROOT)} must be named SKILL.md.tmpl inside templates/ "
-                    "so plugin installers do not index template skills"
-                )
+        for nested in find_nested_skill_files(skill_dir):
+            fail(
+                f"{nested.relative_to(ROOT)} must be named SKILL.md.tmpl inside nested directories "
+                "so plugin installers do not index template skills"
+            )
 
     return skill_names
 
@@ -158,7 +165,22 @@ def validate_skills() -> list[str]:
 def find_dead_readme_skill_links(text: str, skill_names: list[str]) -> list[str]:
     active = set(skill_names)
     dead: list[str] = []
-    for m in re.finditer(r"(?:\./|tree/main/)skills/([A-Za-z0-9._-]+)", text):
+    patterns = (
+        r"(?<!experimental/)(?:\./|tree/main/)skills/([A-Za-z0-9._-]+)",
+        r"\[[^\]]*\]\((?:\./)?skills/([A-Za-z0-9._-]+)(?:[/#?][^)]*|\s+[^)]*)?\)",
+    )
+    for pat in patterns:
+        for m in re.finditer(pat, text):
+            ref = m.group(1)
+            if ref not in active and ref not in dead:
+                dead.append(ref)
+    return dead
+
+
+def find_dead_experimental_links(text: str, exp_names: list[str]) -> list[str]:
+    active = set(exp_names)
+    dead: list[str] = []
+    for m in re.finditer(r"\[[^\]]*\]\((?:\./)?skills/([A-Za-z0-9._-]+)(?:[/#?][^)]*|\s+[^)]*)?\)", text):
         ref = m.group(1)
         if ref not in active and ref not in dead:
             dead.append(ref)
@@ -179,18 +201,20 @@ def validate_readme_skill_links(skill_names: list[str]) -> None:
 
     exp_dir = ROOT / "experimental" / "skills"
     exp_readme = ROOT / "experimental" / "README.md"
-    if exp_dir.is_dir() and exp_readme.exists():
+    if exp_dir.is_dir():
         exp_names = sorted(p.name for p in exp_dir.iterdir() if p.is_dir())
-        exp_text = read(exp_readme)
-        for name in exp_names:
-            if not (exp_dir / name / "SKILL.md").exists():
-                fail(f"experimental/skills/{name} is missing SKILL.md")
-            if f"skills/{name}/" not in exp_text:
-                fail(f"experimental/README.md does not link to skills/{name}/")
-        for m in re.finditer(r"\(skills/([A-Za-z0-9._-]+)/\)", exp_text):
-            ref = m.group(1)
-            if ref not in exp_names:
-                fail(f"experimental/README.md links to missing experimental skill: {ref}")
+        if exp_names and not exp_readme.exists():
+            fail("experimental/README.md is required when experimental/skills/ is non-empty")
+        if exp_readme.exists():
+            exp_text = read(exp_readme)
+            for name in exp_names:
+                if not (exp_dir / name / "SKILL.md").exists():
+                    fail(f"experimental/skills/{name} is missing SKILL.md")
+                if f"skills/{name}/" not in exp_text:
+                    fail(f"experimental/README.md does not link to skills/{name}/")
+            dead_exp = find_dead_experimental_links(exp_text, exp_names)
+            if dead_exp:
+                fail(f"experimental/README.md links to missing experimental skills: {', '.join(dead_exp)}")
 
 
 def validate_plugin_metadata() -> None:
@@ -259,7 +283,8 @@ def validate_plugin_metadata() -> None:
 
 
 def check_skill_text_privacy(text: str, strict: bool = False) -> list[str]:
-    patterns = STRICT_PRIVACY_PATTERNS if strict else ACTIVE_SKILL_PRIVACY_PATTERNS
+    extra = STRICT_ONLY_PATTERNS if strict else ACTIVE_ONLY_PATTERNS
+    patterns = COMMON_PRIVACY_PATTERNS + extra
     return [pattern for pattern in patterns if re.search(pattern, text)]
 
 
