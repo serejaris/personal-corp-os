@@ -5,7 +5,10 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
-import resource
+try:
+    import resource
+except ImportError:
+    resource = None
 import time
 from pathlib import Path
 
@@ -54,6 +57,8 @@ class Meter:
 
     @staticmethod
     def _cpu() -> float:
+        if resource is None:
+            return time.process_time()
         s = resource.getrusage(resource.RUSAGE_SELF)
         c = resource.getrusage(resource.RUSAGE_CHILDREN)
         return s.ru_utime + s.ru_stime + c.ru_utime + c.ru_stime
@@ -64,7 +69,7 @@ def audio_seconds(path: Path) -> float:
 
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout.strip()
     return float(out)
 

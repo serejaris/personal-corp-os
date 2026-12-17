@@ -313,12 +313,46 @@ def validate_all_skills_privacy(skill_names: list[str]) -> None:
                 fail(f"{path.relative_to(ROOT)} contains workspace-specific distribution data")
 
 
+def validate_templates() -> None:
+    hq_dir = ROOT / "templates" / "hq"
+    if not hq_dir.is_dir():
+        fail("templates/hq directory is missing")
+    for required in ("hq.json", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "me.md", "tasks.md", "bench/README.md", "bench/models.yml", "bench/runs/index.jsonl"):
+        if not (hq_dir / required).is_file():
+            fail(f"templates/hq/{required} is missing")
+
+    hq_meta = validate_json(hq_dir / "hq.json")
+    if hq_meta.get("schema") != 1 or hq_meta.get("tasks") not in {"L0", "L1", "L2"}:
+        fail("templates/hq/hq.json must declare schema=1 and tasks in L0|L1|L2")
+
+    for path in hq_dir.rglob("*"):
+        if path.is_symlink():
+            fail(f"{path.relative_to(ROOT)} must not be a symlink (breaks Windows without Developer Mode)")
+        if path.is_file():
+            text = read(path)
+            if check_skill_text_privacy(text, strict=False):
+                fail(f"{path.relative_to(ROOT)} contains workspace-specific distribution data")
+
+    manifest_path = ROOT / "templates" / "hq.manifest.json"
+    if not manifest_path.is_file():
+        fail("templates/hq.manifest.json is missing; run python3 scripts/build_manifest.py")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_manifest", ROOT / "scripts" / "build_manifest.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    expected = json.dumps(mod.build_manifest(), ensure_ascii=False, indent=2) + "\n"
+    if read(manifest_path) != expected:
+        fail("templates/hq.manifest.json is out of sync with templates/hq/; run python3 scripts/build_manifest.py")
+
+
 def main() -> None:
     skill_names = validate_skills()
     validate_readme_skill_links(skill_names)
     validate_plugin_metadata()
     validate_all_skills_privacy(skill_names)
-    print(f"OK: validated {len(skill_names)} skills and plugin metadata")
+    validate_templates()
+    print(f"OK: validated {len(skill_names)} skills, templates, and plugin metadata")
 
 
 if __name__ == "__main__":

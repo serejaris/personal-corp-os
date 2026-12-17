@@ -1,0 +1,32 @@
+# Secrets and local credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+secrets.*
+*credentials*
+*token*.json
+
+# Heavy bench and media artifacts (trigger for moving to ../bench)
+bench/raw/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.blend
+*.zip
+*.tar.gz
+*.parquet
+
+# OS and runtime caches
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+.venv/
+node_modules/
