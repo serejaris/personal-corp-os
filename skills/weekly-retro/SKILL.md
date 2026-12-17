@@ -75,5 +75,5 @@ Verify open count = **0** before Phase 6.
 ```bash
 python3 skills/weekly-retro/scripts/retro_gate.py --week W{NN} --outcomes "$RETRO_LOG_PATH/W{NN}-outcomes.md" --retro "$RETRO_LOG_PATH/W{NN}.md" --owner "${PERSONAL_CORP_OWNER:-}"
 ```
-Pass `--offline` ONLY in non-GitHub workspaces (online mode fails if `--owner` / `PERSONAL_CORP_OWNER` is empty). Pass `--allow-missing-outcomes` ONLY if founder explicitly chose to skip scorecard in Phase 1.5. Gate enforces: zero placeholders/HTML comments, all 8 Work Areas unique + filled, `Outcomes` ↔ `Status` IDs 1:1 with exact status & non-empty evidence, non-empty retro summary, open `W{NN}` = 0.
+Pass `--offline` ONLY in non-GitHub workspaces (online mode fails if `--owner` / `PERSONAL_CORP_OWNER` is empty). If founder explicitly chose to skip scorecard in Phase 1.5, omit `--outcomes` and pass `--allow-missing-outcomes`. Gate enforces: zero placeholders/HTML comments, all 8 Work Areas unique + filled, `Outcomes` ↔ `Status` IDs 1:1 with exact status & non-empty evidence, non-empty retro summary, open `W{NN}` = 0.
 3. Show diff of changed files; ask `"Commit changes?"` (`docs: weekly retro WNN`); never push without explicit request.

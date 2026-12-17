@@ -65,6 +65,7 @@ def test_unified_secret_redaction() -> None:
         ('{"access_token":"CANARY"}', ("CANARY",)),
         ("github_pat_11ABCDEF0123456789_CANARY", ("CANARY", "github_pat_")),
         ("123456789:AAH0123456789abcdef_CANARY1234567", ("CANARY", "123456789:")),
+        ("https://api.telegram.org/bot123456789:AAH0123456789abcdef_CANARY1234567/getMe", ("CANARY", "123456789:")),
         ("Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", ("eyJhbG",)),
     ]
     for label, fn in (("manager", mf.redact_text), ("daily", ds.redact), ("retro", rs.redact)):
@@ -87,6 +88,8 @@ def test_manager_fast() -> None:
     require(mf.compute_stale_now("OPEN", "2026-12-16 10:00 UTC", "2026-12-16T10:01:00Z") is False, "within 120s must not be stale")
     require(mf.compute_stale_now("OPEN", "2026-12-16 10:00 UTC", "2026-12-16T10:05:00Z") is True, "later comment must be stale")
     require(mf.compute_stale_now("CLOSED", "2026-12-16 10:00 UTC", "2026-12-16T12:00:00Z") is False, "closed must not be stale")
+    require(mf.parse_iso_dt("2026-02-30 10:00 UTC") is None, "invalid calendar date must return None")
+    require(mf.compute_stale_now("OPEN", "2026-02-30 10:00 UTC", "2026-12-16T10:00:00Z") is True, "invalid date must not crash")
 
     parser = mf.build_parser()
     a1 = parser.parse_args(["--owner", "alice", "--json", "search", "foo"])
@@ -190,6 +193,7 @@ def test_daily_snapshot() -> None:
         res_p = ds.fetch_github("alice", 51)
     require(res_p["status"] == "partial" and len(res_p["errors"]) == 1, f"page1 error lost: {res_p}")
     require(res_p["issues"][0]["stale_now"] is True, f"stale_now not computed: {res_p['issues'][0]}")
+    require(ds.parse_iso_dt("2026-02-30 10:00 UTC") is None, "daily invalid date must return None")
 
 
 def test_retro_snapshot_and_gate() -> None:
@@ -254,6 +258,10 @@ def test_retro_snapshot_and_gate() -> None:
         p_empty_log.write_text("## Retro W53\n", encoding="utf-8")
         require(len(rg.validate_retro_log(p_empty_log)) > 0, "heading-only retro log must fail gate")
 
+        p_empty_summary_next = tmp / "empty-sum-next.md"
+        p_empty_summary_next.write_text("## Plain-language summary\n\n## Lessons\nSomething happened.\n", encoding="utf-8")
+        require(len(rg.validate_retro_log(p_empty_summary_next)) > 0, "empty summary before next heading must fail gate")
+
         require(len(rg.check_open_week_issues("", 53)) > 0, "missing owner must fail online gate")
         null_proc = subprocess.CompletedProcess(args=["gh"], returncode=0, stdout='{"data":null}', stderr="")
         with mock.patch.object(subprocess, "run", return_value=null_proc):
@@ -279,6 +287,26 @@ def test_plan_check() -> None:
         require(pc.check_outcomes_file(out_ru, expected_year=2026, expected_week=52) == [], f"filled RU failed: {pc.check_outcomes_file(out_ru, 2026, 52)}")
 
         require(len(pc.check_outcomes_file(out_ru, expected_year=2027, expected_week=1)) > 0, "wrong week/year must fail")
+
+        w01_2026 = tmp / "W01-2026.md"
+        w01_2026.write_text(
+            filled.replace("# Обещания недели W52 (2026-12-21..2026-12-27, 2026)", "# Weekly Outcomes W01 (2025-12-29..2026-01-04, 2026)"),
+            encoding="utf-8",
+        )
+        require(pc.check_outcomes_file(w01_2026, expected_year=2026, expected_week=1) == [], "W01 2026 must pass for 2026")
+        require(len(pc.check_outcomes_file(w01_2026, expected_year=2025, expected_week=1)) > 0, "W01 2026 must fail for 2025")
+
+        bad_hdr_sec = tmp / "bad-hdr-sec.md"
+        bad_hdr_sec.write_text(
+            filled.replace("# Обещания недели W52 (2026-12-21..2026-12-27, 2026)", "# Plan W99 https://ex.com/?access_token=HEADER_CANARY"),
+            encoding="utf-8",
+        )
+        hdr_fails = pc.check_outcomes_file(bad_hdr_sec, expected_year=2026, expected_week=52)
+        require(len(hdr_fails) > 0 and "HEADER_CANARY" not in " ".join(hdr_fails), f"header secret leaked in diagnostic: {hdr_fails}")
+
+        tg_url_sec = tmp / "tg-url-sec.md"
+        tg_url_sec.write_text(filled + "\nhttps://api.telegram.org/bot123456789:AAH0123456789abcdef_CANARY1234567/getMe\n", encoding="utf-8")
+        require(len(pc.check_outcomes_file(tg_url_sec, expected_year=2026, expected_week=52)) > 0, "TG bot URL token must fail plan_check")
 
         bad_n = tmp / "bad-n.md"
         bad_n.write_text(filled.replace("| #42 |", "| #N |"), encoding="utf-8")

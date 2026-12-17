@@ -16,7 +16,7 @@ SECRET_RE = re.compile(
     r"\bgithub_pat_[A-Za-z0-9_]{16,}\b|"
     r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b|"
     r"\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|"
-    r"\b\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
+    r"(?:\bbot|\b)\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
     r"[?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|sig|signature|auth)\s*=\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^&\s\"'<>]+)|"
     r"(?:[\"']?(?:password|passwd|secret|api_key|apikey|access_token|token)[\"']?)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^,&;\n\}\]\)]+)"
     r")"

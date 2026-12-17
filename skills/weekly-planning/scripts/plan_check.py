@@ -18,7 +18,7 @@ SECRET_RE = re.compile(
     r"\bgithub_pat_[A-Za-z0-9_]{16,}\b|"
     r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b|"
     r"\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|"
-    r"\b\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
+    r"(?:\bbot|\b)\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
     r"[?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|sig|signature|auth)\s*=\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^&\s\"'<>]+)|"
     r"(?:[\"']?(?:password|passwd|secret|api_key|apikey|access_token|token)[\"']?)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^,&;\n\}\]\)]+)"
     r")"
@@ -132,10 +132,24 @@ def check_outcomes_file(path: Path, expected_year: int | None = None, expected_w
     if expected_week is not None:
         w_pat = rf"\bW0?{expected_week}\b"
         if not re.search(w_pat, header_line, re.I):
-            fails.append(f"Header {header_line!r} does not match expected week W{expected_week:02d}")
+            fails.append(f"Header does not match expected week W{expected_week:02d}")
     if expected_year is not None:
-        if str(expected_year) not in header_line:
-            fails.append(f"Header {header_line!r} does not match expected ISO year {expected_year}")
+        header_no_dates = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", header_line)
+        year_tokens = re.findall(r"\b(20\d{2})\b", header_no_dates)
+        if year_tokens:
+            if set(year_tokens) != {str(expected_year)}:
+                fails.append(f"Header ISO year does not match expected year {expected_year}")
+        else:
+            date_tokens = re.findall(r"\b(\d{4}-\d{2}-\d{2})\b", header_line)
+            matched_iso_year = False
+            for dt_str in date_tokens:
+                try:
+                    if date.fromisoformat(dt_str).isocalendar()[0] == expected_year:
+                        matched_iso_year = True
+                except ValueError:
+                    continue
+            if not matched_iso_year:
+                fails.append(f"Header does not match expected ISO year {expected_year}")
 
     section = ""
     outcomes: list[str] = []

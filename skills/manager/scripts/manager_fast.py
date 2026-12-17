@@ -17,7 +17,7 @@ SECRET_RE = re.compile(
     r"\bgithub_pat_[A-Za-z0-9_]{16,}\b|"
     r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b|"
     r"\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|"
-    r"\b\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
+    r"(?:\bbot|\b)\d{8,11}:[A-Za-z0-9_-]{30,}\b|"
     r"[?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|sig|signature|auth)\s*=\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^&\s\"'<>]+)|"
     r"(?:[\"']?(?:password|passwd|secret|api_key|apikey|access_token|token)[\"']?)\s*[:=]\s*(?:\"[^\"\n]*\"?|'[^'\n]*'?|[^,&;\n\}\]\)]+)"
     r")"
@@ -86,7 +86,10 @@ def parse_iso_dt(value: str | None) -> datetime | None:
         if not m:
             return None
         sec = m.group(3) or "00"
-        return datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}:{sec}+00:00")
+        try:
+            return datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}:{sec}+00:00")
+        except ValueError:
+            return None
 
 
 def compute_stale_now(state: str, now_updated: str, last_comment_at: str | None) -> bool:

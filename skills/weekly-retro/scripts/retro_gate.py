@@ -171,9 +171,11 @@ def validate_retro_log(path: Path) -> list[str]:
         fails.append("Missing summary heading in retro log")
         return fails
     after_heading = text[m.end() :]
+    nxt_sec = re.search(r"(?m)^##\s+", after_heading)
+    summary_body = after_heading[: nxt_sec.start()] if nxt_sec else after_heading
     content_lines = [
         ln.strip()
-        for ln in after_heading.splitlines()
+        for ln in summary_body.splitlines()
         if ln.strip() and not ln.strip().startswith("#") and not re.match(r"^[-*_]{3,}$", ln.strip())
     ]
     if not content_lines:
