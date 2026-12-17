@@ -330,6 +330,8 @@ def test_validate_repo_guards() -> None:
     for bad in (
         "See " + "/" + "Users/alice/secret.md",
         '"' + "/" + 'Users/Alice"',
+        "-I" + "/" + "Users/Alice/repo",
+        "/System/Volumes/Data" + "/" + "Users/Alice/repo",
         "/" + "Users/Алиса/repo",
         "Path " + "~" + "/Documents/hq",
         "Path " + "~" + "/documents/hq",

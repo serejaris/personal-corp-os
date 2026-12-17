@@ -41,7 +41,7 @@ MANAGER_ALLOWED_FILES = {
 CORE_PRIVACY_SKILLS = ("daily", "retro", "weekly-retro", "weekly-planning", "manager")
 
 COMMON_PRIVACY_PATTERNS = (
-    r"(?<![A-Za-z0-9_])/Users/[^/\s|`'\"\\)]+",
+    r"/Users/[^/\s|`'\"\\)]+",
     r"(?i)~/Documents/",
     r"PVT(?:I|SSF)?_",
     r"process-logs/",
