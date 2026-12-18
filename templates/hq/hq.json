@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "template_version": "1.0.0",
+  "name": "hq",
+  "tasks": "L0",
+  "tasks_path": "tasks.md",
+  "capabilities_path": "stack/capabilities.md",
+  "bench": "bench",
+  "departments": []
+}

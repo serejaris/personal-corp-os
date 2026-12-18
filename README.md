@@ -260,6 +260,7 @@ Replace `daily` with any skill name from the table below.
 | Skill | What it does |
 |---|---|
 | [benchmark](./skills/benchmark/) | Measure pipeline variants (ASR engine, notes LLM, judge) in an isolated container: time, dated cost per hour, quality |
+| [bench-audit](./skills/bench-audit/) | Audit projects, tasks, and model harnesses/accounts (without reading secrets), find or bootstrap private `hq`, propose benchmark task types, log immutable `run_id` entries |
 | [safe-public-release](./skills/safe-public-release/) | Allowlist-first provenance, license, security/privacy, and fresh-clone verification before publishing |
 | [it-ram-doctor](./skills/it-ram-doctor/) | Find and kill process tails holding memory: idle Claude Code sessions, closed-app leftovers, orphans; pressure and RSS before/after |
 
