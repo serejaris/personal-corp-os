@@ -177,7 +177,7 @@ For day one on local files (`tasks/`, no GitHub required), four skills are enoug
 
 Your job shrinks to three moves: set the goal, pick the next move, accept the result.
 
-Glossary — [CONTEXT.md](CONTEXT.md). Accepted architectural decisions — [docs/adr/](docs/adr/).
+Glossary — [CONTEXT.md](CONTEXT.md).
 
 ## Install
 

@@ -6,6 +6,7 @@ Public plugin repository for Claude Code and Codex: `skills/`, `agents/`, `templ
 
 - Open a GitHub issue before any change (including review fixes) and reference it with `Refs #N` in commits and PRs.
 - Keep `README.md` and `README.ru.md` in sync whenever you add, remove, or rename a skill or agent.
+- Folder rules (`AGENTS.md`) override general plugin skills: folder skills live in visible `skills/` (no symlinks, Windows-safe) with `disable-model-invocation: true` and are routed explicitly by the folder's `AGENTS.md`.
 - Keep private paths, credentials, personal workspace logs, and customer data out of this public repo, issues, and PRs.
 - Confirm with the repo owner before deleting an active skill folder in `skills/`.
 - Run `.github/workflows/validate.yml` checks (`python3 scripts/validate_repo.py`, `python3 scripts/test_weekly_rhythm.py`, `python3 scripts/test_core_skills.py`, `git diff --check`) before opening a PR.
