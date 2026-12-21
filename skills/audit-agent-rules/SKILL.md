@@ -9,7 +9,7 @@ Inspect agent rule files and startup skill catalog in the current folder; output
 **Output language:** match user's language in plain, non-jargon prose (never caveman prose; explain any technical term once via its effect on agent behavior).
 
 ## Scope
-- `AGENTS.md` in current folder and all subfolders (shared by Claude Code, Codex, Cursor, others).
+- `AGENTS.md` in current folder and all subfolders (shared by T3 Code, Claude Code, Codex, Antigravity, OpenCode, Qoder, others).
 - `CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/`: report as 1 finding if they hold separate text (causes harness rule split); do not audit line-by-line.
 - Skills in `.agents/skills`, `.claude/skills` (up to git root), `~/.agents/skills`, `~/.codex/skills`, `~/.claude/skills`.
 
