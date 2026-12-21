@@ -183,7 +183,7 @@ def main():
             notes.append(f"- `{rel(p, folder)}` — свой текст рядом с `AGENTS.md`: Claude Code читает его, "
                          "остальные агенты читают `AGENTS.md`.")
         else:
-            notes.append(f"- `{rel(p, folder)}` — без `AGENTS.md` рядом: Codex и Cursor этих правил не видят.")
+            notes.append(f"- `{rel(p, folder)}` — без `AGENTS.md` рядом: Codex и другие харнесы этих правил не видят.")
     parent = folder.parent
     while parent != parent.parent and (parent == home or home in parent.parents):
         for name in ("CLAUDE.md", "CLAUDE.local.md"):
