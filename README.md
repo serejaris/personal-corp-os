@@ -1,8 +1,5 @@
 # Personal Corp OS
 
-
-Manager uses your local Manager Config for repositories and boards; the distributed skill contains no personal workspace logs.
-
 [![en](https://img.shields.io/badge/lang-en-blue.svg)](README.md)
 [![ru](https://img.shields.io/badge/lang-ru-green.svg)](README.ru.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -16,9 +13,9 @@ This repo holds everything you need for that: the story of how the system works,
 - [Install Personal Corp from scratch](https://book.vibecoding.phd/personal-corp-start/): step-by-step open book chapter (any harness, Windows workarounds, fresh-chat check, Level 2 GitHub Issues).
 - [How an agent runs my tasks](https://sereja.tech/kak-agent-vedet-dela/): interactive walkthrough of passing a task across chats and harnesses.
 
-By [Ris](https://t.me/ris_ai) — AI development & vibecoding.
+By [Ris](https://t.me/ris_ai) — AI development & vibecoding. Русская версия: [README.ru.md](README.ru.md).
 
-Русская версия: [README.ru.md](README.ru.md).
+Walkthroughs on [sereja.tech](https://sereja.tech/) (Russian): [AI Agent Department](https://sereja.tech/otdel-agentov/) · [Personal Corp Codex](https://sereja.tech/blog/lichnaya-korporatsiya/) · [How an Agent Runs Tasks](https://sereja.tech/kak-agent-vedet-dela/).
 
 ## The problem: you are the bottleneck
 
@@ -213,10 +210,6 @@ After installation, start a new Codex thread and try:
 Use Personal Corp skills to plan my week.
 ```
 
-### Migrating from personal-corp-skills
-
-The repository was named `personal-corp-skills` until 2026-08-06. GitHub redirects the old links. The plugin identifier was renamed along with the repository, so remove the installed `personal-corp-skills` plugin via `/plugin` in Claude Code and install the new one using the instructions above.
-
 ### Single Skill
 
 Use this when you want one skill folder instead of the whole plugin:
@@ -224,7 +217,6 @@ Use this when you want one skill folder instead of the whole plugin:
 > Install this skill: `https://github.com/serejaris/personal-corp-os/tree/main/skills/daily`
 
 Replace `daily` with any skill name from the table below.
-
 
 ## Core skills (15 active)
 
@@ -299,9 +291,20 @@ Skills are plain folders. Copy the whole skill directory so optional `references
 cp -r skills/<name> hq/.agents/skills/
 ```
 
+### Migrating from personal-corp-skills
+
+The repository was named `personal-corp-skills` until 2026-08-06. GitHub redirects the old links. The plugin identifier was renamed along with the repository, so remove the installed `personal-corp-skills` plugin via `/plugin` in Claude Code and install the new one using [Install](#install).
+
+## По-русски
+
+Personal Corp OS: открытые скиллы для Claude Code и Codex, шаблоны штаба и отделов с `AGENTS.md`, задачами и недельным ретро. Полная документация на русском лежит в [README.ru.md](README.ru.md).
+
+Разборы на [sereja.tech](https://sereja.tech/): [Отдел агентов: как у меня работают агенты](https://sereja.tech/otdel-agentov/), [Личная корпорация: кодекс компании из одного человека](https://sereja.tech/blog/lichnaya-korporatsiya/), [Как агент ведёт мои дела: daily, manager, retro](https://sereja.tech/kak-agent-vedet-dela/).
+
 ## Author
 
 - Telegram: [@ris_ai](https://t.me/ris_ai) — AI development & vibecoding
+- Blog & guides: [sereja.tech](https://sereja.tech/)
 - YouTube: [@serejaris](https://www.youtube.com/@serejaris)
 - [vibecoding.phd](https://vibecoding.phd)
 
