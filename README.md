@@ -297,7 +297,13 @@ The repository was named `personal-corp-skills` until 2026-08-06. GitHub redirec
 
 ## По-русски
 
+Personal Corp (Серёжа Рис, serejaris): открытый фреймворк и практикум по системам ИИ-агентов.
+
 Personal Corp OS: открытые скиллы для Claude Code и Codex, шаблоны штаба и отделов с `AGENTS.md`, задачами и недельным ретро. Полная документация на русском лежит в [README.ru.md](README.ru.md).
+
+Канонические страницы: [pc.vibecoding.phd](https://pc.vibecoding.phd/) · [sereja.tech/about](https://sereja.tech/about/).
+
+Смена стека по годам: [docs/stack-migration-2025-2027.md](docs/stack-migration-2025-2027.md). Витрина живых проектов участников: шаблон PR [showcase.md](.github/PULL_REQUEST_TEMPLATE/showcase.md).
 
 Разборы на [sereja.tech](https://sereja.tech/): [Отдел агентов: как у меня работают агенты](https://sereja.tech/otdel-agentov/), [Личная корпорация: кодекс компании из одного человека](https://sereja.tech/blog/lichnaya-korporatsiya/), [Как агент ведёт мои дела: daily, manager, retro](https://sereja.tech/kak-agent-vedet-dela/).
 
